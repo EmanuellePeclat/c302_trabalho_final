@@ -1,0 +1,11 @@
+guerra,conclusao,situacao,o_que_os_dados_mostram
+1,"Durante a guerra, o etanol de 1ª categoria tomou o lugar do de 2ª categoria.",Confere no começo × fim,"De 1914 a 1919 o de 1ª categoria subiu 30% e o de 2ª caiu 36%."
+1,"A produção de fios caiu na primeira guerra.",Confere em parte,"O total de fios terminou 6% abaixo de 1914, mas subiu em 1915 e 1916. O ponto mais baixo foi 1918."
+1,"A produção de seda caiu absurdamente.",Confere,"A seda crua passou de 4.469 t em 1914 para 2.134 t em 1919 (-52%)."
+1,"A tonelagem de navios cresceu ao final da guerra.",Confere,"Passou de 45.024 t em 1914 para 92.900 t em 1919 (+106%), com queda forte em 1915."
+1,"A produção de cerveja aumentou durante a guerra.",Confere em parte,"Subiu em 1915 e 1916, ficou abaixo de 1914 em 1917 e 1918 e só disparou em 1919, já depois do conflito."
+2,"Na segunda guerra o etanol se inverteu: o de 2ª categoria ganhou espaço sobre o de 1ª.",Depende do recorte,"De 1938 a 1948 o de 1ª caiu 22% e o de 2ª subiu 22%. Em 1940, porém, o de 1ª chegou a mais de três vezes o valor de 1938."
+2,"A produção de fios não caiu na segunda guerra.",Não confere,"O total de fios caiu 94% entre 1938 e 1945. A alta de 6% até 1948 vem da recuperação do pós-guerra."
+2,"A tonelagem de navios cresceu ao final da guerra.",Depende do recorte,"1948 ficou 9% acima de 1938, mas em 1944 a tonelagem estava 82% abaixo."
+2,"A produção de locomotivas a vapor e elétricas caiu muito.",Confere,"Passou de 113 unidades em 1938 para 28 em 1948 (-75%), com 1 unidade em 1944. A troca por motores a combustão é uma hipótese que estes dados não testam."
+2,"A produção de cerveja aumentou durante a guerra.",Não confere,"Subiu em 1939 e 1940, mas em 1942 estava 58% abaixo de 1938. Só em 1946 voltou a superar o nível de antes da guerra."
