@@ -120,29 +120,41 @@ g1_halteres_analise <- function() {
 
 
 
-# ---- 2ª GUERRA: barras com todos os produtos ----
+# ---- 2ª GUERRA: colunas e área ----
+
+legenda_analise <- list(orientation = "h", x = 0.5, xanchor = "center", y = -0.15)
 
 # antes, durante e depois (1938 = 100)
-g2_barras_analise <- function() {
+g2_colunas_analise <- function() {
+  itens <- c("Açúcar", "Cerveja", "Fios (total)", "Tonelagem dos navios",
+             "Automóveis de passeio")
   d <- guerras_analise$g2$dados |>
-    filter(Year %in% c(1938, 1944, 1948), !is.na(producao)) |>
+    filter(nome %in% itens) |>
     group_by(nome) |>
-    filter(n() == 3, producao[Year == 1938] > 0) |>
     mutate(indice = producao / producao[Year == 1938] * 100) |>
     ungroup() |>
+    filter(Year %in% c(1938, 1944, 1948)) |>
     mutate(ano = as.character(Year))
-  # ordem: do que terminou mais alto (em cima) ao mais baixo
-  ordem <- d |> filter(Year == 1948) |> arrange(indice) |> pull(nome)
-  plot_ly(d, x = ~indice, y = ~nome, color = ~ano,
-          colors = c("#4FA6B0", "#F7B538", "#1D5C63"),
-          type = "bar", orientation = "h",
-          hovertemplate = "%{y}: %{x:.0f}") |>
-    layout(barmode = "group", bargap = 0.25,
-           xaxis = list(title = "1938 = 100", side = "top"),
-           yaxis = list(title = "", categoryorder = "array", categoryarray = ordem),
-           legend = list(orientation = "h", x = 0.5, xanchor = "center", y = -0.02,
-                         traceorder = "normal")) |>
-    limpar_analise()
+  plot_ly(d, x = ~nome, y = ~indice, color = ~ano,
+          colors = c("#4FA6B0", "#F7B538", "#1D5C63"), type = "bar",
+          hovertemplate = "%{x}: %{y:.0f}") |>
+    layout(barmode = "group",
+           xaxis = list(title = "", categoryorder = "array", categoryarray = itens),
+           yaxis = list(title = "1938 = 100"), legend = legenda_analise) |>
+    config(displayModeBar = FALSE)
+}
+
+# produção de fios por tipo
+g2_area_analise <- function() {
+  d <- guerras_analise$g2$dados |>
+    filter(produto %in% c("Cotton_yarn", "Flock_yarn", "Other_yarn"))
+  plot_ly(d, x = ~Year, y = ~producao, color = ~nome,
+          colors = c("#1D5C63", "#F7B538", "#4FA6B0"),
+          type = "scatter", mode = "lines", stackgroup = "fios",
+          hovertemplate = "%{x}: %{y:,.0f} t") |>
+    layout(xaxis = list(title = "", dtick = 1), yaxis = list(title = "Toneladas"),
+           separators = ",.", legend = legenda_analise) |>
+    config(displayModeBar = FALSE)
 }
 
 
@@ -159,7 +171,7 @@ tabela_guerra_analise <- function(d, anos) {
     mutate(var = round((.data[[fim]] / .data[[ini]] - 1) * 100, 1)) |>
     arrange(setor, desc(var)) |>
     select(Setor = setor, Produto = nome, all_of(as.character(anos)), `Variação (%)` = var)
-
+  
   datatable(
     t, rownames = FALSE, extensions = "Buttons",
     options = list(
@@ -191,18 +203,19 @@ cartao_tabela_analise <- function(titulo, id) {
 
 ui_analise <- function() {
   pagina("analise", "Análise", "A indústria italiana nas duas guerras mundiais",
-    navset_tab(
-      nav_panel(guerras_analise$g1$titulo, br(),
-        cartao_analise("Mapa de calor da produção (primeiro ano = 100)", "g1_calor", "480px"),
-        cartao_analise("Antes, durante e depois (1914 = 100)", "g1_radar", "480px"),
-        cartao_analise("Do pior ao melhor ano de cada produto", "g1_halteres", "480px"),
-        cartao_tabela_analise("Produção em 1914 e 1919", "g1_tabela")
-      ),
-      nav_panel(guerras_analise$g2$titulo, br(),
-        cartao_analise("Antes, durante e depois (1938, 1944 e 1948)", "g2_barras", "1100px"),
-        cartao_tabela_analise("Produção em 1938, 1944 e 1948", "g2_tabela")
-      )
-    )
+         navset_tab(
+           nav_panel(guerras_analise$g1$titulo, br(),
+                     cartao_analise("Mapa de calor da produção (primeiro ano = 100)", "g1_calor", "480px"),
+                     cartao_analise("Antes, durante e depois (1914 = 100)", "g1_radar", "480px"),
+                     cartao_analise("Do pior ao melhor ano de cada produto", "g1_halteres", "480px"),
+                     cartao_tabela_analise("Produção em 1914 e 1919", "g1_tabela")
+           ),
+           nav_panel(guerras_analise$g2$titulo, br(),
+                     cartao_analise("Antes, durante e depois", "g2_colunas"),
+                     cartao_analise("Produção de fios por tipo", "g2_area"),
+                     cartao_tabela_analise("Produção em 1938, 1944 e 1948", "g2_tabela")
+           )
+         )
   )
 }
 
@@ -211,8 +224,9 @@ server_analise <- function(input, output, session) {
   output$g1_calor    <- renderPlotly(g1_calor_analise())
   output$g1_radar    <- renderPlotly(g1_radar_analise())
   output$g1_halteres <- renderPlotly(g1_halteres_analise())
-  output$g2_barras   <- renderPlotly(g2_barras_analise())
-
+  output$g2_colunas  <- renderPlotly(g2_colunas_analise())
+  output$g2_area     <- renderPlotly(g2_area_analise())
+  
   # server = FALSE: o botão "Baixar CSV" leva todas as linhas
   output$g1_tabela <- renderDT(
     tabela_guerra_analise(guerras_analise$g1$dados, c(1914, 1919)), server = FALSE)
