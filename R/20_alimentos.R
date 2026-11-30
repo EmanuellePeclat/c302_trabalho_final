@@ -191,17 +191,18 @@ grafico_ranking_alimentos <- function(periodo) {
   rk <- d |>
     group_by(Decada, Variavel, unidade) |>
     summarise(total_decada = sum(Valor, na.rm = TRUE), .groups = "drop") |>
-    group_by(Decada) |>
+    group_by(Decada, unidade) |>     # só compara produtos da mesma unidade
     mutate(posicao = rank(desc(total_decada), ties.method = "min")) |>
     ungroup()
 
   niveis_decada <- intersect(decadas_alimentos, unique(rk$Decada))
-  n_prod <- length(variaveis_alimentos)
 
   rk <- rk |>
     mutate(
       Decada   = factor(Decada, levels = niveis_decada),
       Variavel = factor(Variavel, levels = variaveis_alimentos),
+      grupo    = factor(ifelse(unidade == "t", "Toneladas (t)", "Hectolitros (hL)"),
+                        c("Toneladas (t)", "Hectolitros (hL)")),
       texto_hover = paste0(
         "<b>", Variavel, "</b> (", Decada, ")<br>",
         "<b>Posição:</b> #", posicao, "<br>",
@@ -212,7 +213,8 @@ grafico_ranking_alimentos <- function(periodo) {
   p <- ggplot(rk, aes(x = Decada, y = posicao, color = Variavel, group = Variavel)) +
     geom_line(linewidth = 1.1, alpha = 0.9) +
     geom_point(aes(text = texto_hover), size = 3.2, alpha = 0.95) +
-    scale_y_reverse(breaks = seq_len(n_prod), labels = paste0("#", seq_len(n_prod))) +
+    scale_y_reverse(breaks = 1:4, labels = paste0("#", 1:4)) +
+    facet_wrap(~ grupo, ncol = 1, scales = "free_y") +
     scale_color_manual(values = paleta_alimentos, name = "Produto", drop = FALSE) +
     labs(x = "Década", y = "Posição no ranking") +
     tema_mix +
@@ -312,7 +314,7 @@ ui_alimentos <- function() {
                     showcase = icon("arrow-trend-up"))
         ),
 
-        card(card_header("Comparativo entre produtos: como cada produto evoluiu de década em década?"),
+        card(card_header("A maioria dos alimentos cresceu muito de uma década para outra"),
              plotlyOutput("heat_alimentos", height = "520px"),
              helpText("Cor = log1p da média. Em cada célula: média e desvio padrão (±).",
                       "Passe o mouse para ver N, NAs, soma, média, DP, mín, Q1, mediana, Q3 e máx.",
@@ -329,7 +331,7 @@ ui_alimentos <- function() {
         card(card_header("Série por década: o que mais oscilou nas guerras? (1914–1918 e 1939–1945)"),
              plotlyOutput("guerras_alimentos", height = "900px")),
 
-        card(card_header("Ranking por década: qual produto liderou cada década?"),
+        card(card_header("Ranking por década: quem liderou em toneladas e em hectolitros?"),
           layout_sidebar(
             sidebar = sidebar(
               selectInput("periodo_ranking_alimentos", "Selecione o período:",
@@ -339,7 +341,7 @@ ui_alimentos <- function() {
                                       "Pós-2ª Guerra (1946+)" = "pos_ww2"),
                           selected = "todo")
             ),
-            plotlyOutput("ranking_alimentos", height = "460px")
+            plotlyOutput("ranking_alimentos", height = "580px")
           )),
 
         card(card_header("Estatística descritiva por década e produto"),

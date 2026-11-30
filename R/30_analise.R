@@ -204,14 +204,14 @@ ui_analise <- function() {
   pagina("analise", "Análise", "A indústria italiana nas duas guerras mundiais",
          navset_tab(
            nav_panel(guerras_analise$g1$titulo,
-                     cartao_analise("Mapa de calor da produção (primeiro ano = 100)", "g1_calor", "480px"),
-                     cartao_analise("Antes, durante e depois (1914 = 100)", "g1_radar", "480px"),
-                     cartao_analise("Do pior ao melhor ano de cada produto", "g1_halteres", "480px"),
+                     cartao_analise("Navios lançados desabaram; a tonelagem terminou em alta (1914 = 100)", "g1_calor", "480px"),
+                     cartao_analise("Em 1917 tudo estava abaixo de 1914; em 1919 vários reagiram", "g1_radar", "480px"),
+                     cartao_analise("Navios lançados foram os que mais caíram", "g1_halteres", "480px"),
                      cartao_tabela_analise("Produção em 1914 e 1919", "g1_tabela")
            ),
            nav_panel(guerras_analise$g2$titulo,
-                     cartao_analise("Antes, durante e depois", "g2_colunas"),
-                     cartao_analise("Produção de fios por tipo", "g2_area"),
+                     cartao_analise("Em 1944 tudo desabou; em 1948 quase tudo tinha voltado", "g2_colunas"),
+                     cartao_analise("O fio de algodão quase sumiu na guerra e voltou depois", "g2_area"),
                      cartao_tabela_analise("Produção em 1938, 1944 e 1948", "g2_tabela")
            )
          )

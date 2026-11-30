@@ -170,11 +170,20 @@ grafico_stream <- function(setores_sel, anos, ano_sel, modo = "ton") {
       xaxis = list(title = "", dtick = 20, tick0 = 1860, showgrid = FALSE, zeroline = FALSE,
                    hoverformat = "d"),
       yaxis = list(visible = FALSE),
-      shapes = list(list(type = "line", x0 = ano_sel, x1 = ano_sel, y0 = 0, y1 = 1,
-                         yref = "paper", line = list(color = "#1F2A24", width = 1.5))),
-      annotations = list(list(x = ano_sel, y = 1, yref = "paper", yanchor = "bottom",
-                              text = paste0("<b>", ano_sel, "</b>"), showarrow = FALSE,
-                              font = list(color = "#FFFFFF"), bgcolor = "#1F2A24", borderpad = 3)),
+      shapes = list(
+        list(type = "line", x0 = ano_sel, x1 = ano_sel, y0 = 0, y1 = 1,
+             yref = "paper", line = list(color = "#1F2A24", width = 1.5)),
+        # de 1982 em diante várias séries de alimentos já terminaram
+        list(type = "rect", x0 = 1981.5, x1 = anos[2], y0 = 0, y1 = 1, yref = "paper",
+             fillcolor = "rgba(255,255,255,0.55)",
+             line = list(color = "#5C6B62", width = 1, dash = "dot"))),
+      annotations = list(
+        list(x = ano_sel, y = 1, yref = "paper", yanchor = "bottom",
+             text = paste0("<b>", ano_sel, "</b>"), showarrow = FALSE,
+             font = list(color = "#FFFFFF"), bgcolor = "#1F2A24", borderpad = 3),
+        list(x = anos[2], y = 0.02, yref = "paper", xanchor = "right", yanchor = "bottom",
+             text = "1982–85: faltam dados", showarrow = FALSE,
+             font = list(size = 11, color = "#5C6B62"), bgcolor = "rgba(255,255,255,0.9)")),
       legend = list(orientation = "h", x = 0.5, xanchor = "center", y = -0.12),
       margin = list(l = 10, r = 10, t = 30, b = 10)
     ) |>
@@ -527,18 +536,18 @@ ui_panorama <- function() {
                           uiOutput("d1_kpis"),
                           layout_columns(
                             col_widths = c(8, 4),
-                            card(card_header("Produção de cada setor ao longo do tempo (streamgraph)"),
+                            card(card_header("A produção cresceu muito e caiu na 2ª Guerra"),
                                  radioButtons("stream_modo", NULL, inline = TRUE, selected = "ton",
                                               choices = c("Toneladas" = "ton", "Participação de cada setor (%)" = "pct")),
                                  plotlyOutput("stream_home", height = "400px"),
                                  sliderInput("ano_home", NULL, min = 1871, max = 1985, value = 1950,
                                              step = 1, sep = "", width = "100%",
                                              animate = animationOptions(interval = 1500))),
-                            card(card_header("Quanto cada setor já produziu (acumulado)"),
+                            card(card_header("No acumulado, os alimentos passaram à frente"),
                                  plotlyOutput("pizza_home", height = "400px"),
                                  textOutput("leg_pizza"))
                           ),
-                          card(card_header("Desde quando cada produto é registrado?"),
+                          card(card_header("Os registros de cada produto começam em épocas diferentes"),
                                plotlyOutput("grafico_linha_tempo", height = "520px")),
                           card(fill = FALSE,
                                card_header("Tabela dos produtos"),

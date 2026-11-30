@@ -91,15 +91,15 @@ ui_textil <- function() {
                          ),
                          layout_columns(
                            col_widths = c(8, 4),
-                           card(card_header("Evolução da Produção"),
+                           card(card_header("A 2ª Guerra derrubou fios e tecidos"),
                                 plotlyOutput("p_producao_textil", height = "350px")),
-                           card(card_header("Variação Anual"),
+                           card(card_header("1944: maior queda. 1946: maior alta"),
                                 plotlyOutput("p_variacao_textil", height = "350px"))
                          ),
                          layout_columns(
-                           card(card_header("Eficiência (Tecido/Fio)"),
+                           card(card_header("Nos anos 1980, o tecido alcançou o fio (tecido ÷ fio)"),
                                 plotlyOutput("p_eficiencia_textil", height = "330px")),
-                           card(card_header("Queda e Recuperação"),
+                           card(card_header("A 2ª Guerra derrubou muito mais que a 1ª"),
                                 plotlyOutput("p_indice_guerra_textil", height = "330px"))
                          )
                ),
@@ -115,9 +115,9 @@ ui_textil <- function() {
                                      showcase = icon("scroll"))
                          ),
                          layout_columns(
-                           card(card_header("Composição do Fio"),
+                           card(card_header("O algodão perdeu espaço para outras fibras"),
                                 plotlyOutput("p_composicao_textil", height = "400px")),
-                           card(card_header("Algodão x Seda"),
+                           card(card_header("O algodão se recuperou; a seda quase desapareceu"),
                                 plotlyOutput("p_seda_algodao_textil", height = "400px"))
                          )
                )
@@ -196,8 +196,16 @@ server_textil <- function(input, output, session) {
   output$p_variacao_textil <- renderPlotly({
     x <- variacao_textil(d())
     cor_barra <- ifelse(x$v < 0, "#992028", "#1F8A55")
-    plot_ly(x, x = ~Year, y = ~v, type = "bar", marker = list(color = cor_barra)) %>%
-      layout(xaxis = list(title = ""), yaxis = list(title = "%", range = c(-100, 100))) %>%
+    # barras acima de 100% são cortadas, e o valor verdadeiro vai escrito em cima
+    corte <- x %>% filter(v > 100)
+    rotulos <- lapply(seq_len(nrow(corte)), function(i) list(
+      x = corte$Year[i], y = 100, yanchor = "bottom", showarrow = FALSE,
+      text = paste0("<b>", corte$Year[i], ": +", fmt_num(corte$v[i], 0), "%</b>")))
+    plot_ly(x, x = ~Year, y = pmin(x$v, 100), type = "bar", marker = list(color = cor_barra),
+            text = paste0(x$Year, ": ", fmt_num(x$v, 1), "%"), textposition = "none",
+            hovertemplate = "%{text}<extra></extra>") %>%
+      layout(xaxis = list(title = ""), yaxis = list(title = "%", range = c(-100, 125)),
+             annotations = rotulos) %>%
       guerra() %>%
       config(displayModeBar = FALSE)
   })
@@ -248,16 +256,16 @@ server_textil <- function(input, output, session) {
   
   output$p_seda_algodao_textil <- renderPlotly({
     x <- d() %>% filter(!is.na(Cotton_yarn), !is.na(Raw_silk))
-    plot_ly(x, x = ~Year) %>%
-      add_lines(y = ~Cotton_yarn / 1000, name = "Algodão",
-                line = list(color = "#D99A1C"), yaxis = "y") %>%
-      add_lines(y = ~Raw_silk, name = "Seda",
-                line = list(color = "#992028", dash = "dot"), yaxis = "y2") %>%
-      layout(xaxis  = list(title = ""),
-             yaxis  = list(title = "Algodão (mil t)"),
-             yaxis2 = list(title = "Seda (t) log", overlaying = "y", side = "right", type = "log"),
-             legend = list(orientation = "h", y = -0.2)) %>%
-      guerra() %>%
+    algodao <- plot_ly(x, x = ~Year) %>%
+      add_lines(y = ~Cotton_yarn / 1000, name = "Algodão", line = list(color = "#1F8A55")) %>%
+      layout(yaxis = list(title = "Algodão (mil t)", rangemode = "tozero")) %>%
+      guerra()      # as faixas de guerra entram em cada gráfico, antes de juntar
+    seda <- plot_ly(x, x = ~Year) %>%
+      add_lines(y = ~Raw_silk, name = "Seda", line = list(color = "#992028")) %>%
+      layout(yaxis = list(title = "Seda (t)", rangemode = "tozero")) %>%
+      guerra()
+    subplot(algodao, seda, nrows = 2, shareX = TRUE, titleY = TRUE, margin = 0.05) %>%
+      layout(xaxis = list(title = ""), legend = list(orientation = "h", y = -0.15)) %>%
       config(displayModeBar = FALSE)
   })
 }
