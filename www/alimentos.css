@@ -1,0 +1,8 @@
+/* Página Alimentos — usado em R/20_alimentos.R */
+
+/* cor do cabeçalho das tabelas (o mesmo verde de cor_alimentos) */
+#tabela_brutos_alimentos thead th,
+#tabela_descritiva_alimentos thead th {
+  background-color: #1F8A55 !important;
+  color: #fff !important;
+}

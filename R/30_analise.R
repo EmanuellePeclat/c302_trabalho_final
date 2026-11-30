@@ -1,8 +1,7 @@
 # =====================================================================
-# PÁGINA ANÁLISE — Guerras Mundiais (2 abas)
+# PÁGINA ANÁLISE
 # =====================================================================
-# Responsável: eduardo
-# Dados: pasta analise/dados/  (convertidos de analise/originais/)
+
 # =====================================================================
 
 # ---- DADOS ----
@@ -60,8 +59,8 @@ g1_calor_analise <- function() {
   z <- as.matrix(m[as.character(anos)])
   plot_ly(x = as.character(anos), y = ordem, z = z, type = "heatmap",
           zmin = 0, zmax = 200, xgap = 3, ygap = 3,
-          colorscale = list(c(0, "#B3432B"), c(0.25, "#F7B538"), c(0.5, "#F4F8FA"),
-                            c(0.75, "#4FA6B0"), c(1, "#1D5C63")),
+          colorscale = list(c(0, "#992028"), c(0.25, "#DDA29C"), c(0.5, "#F4F5F0"),
+                            c(0.75, "#8FC3A4"), c(1, "#14603B")),
           colorbar = list(title = "Índice"),
           hovertemplate = "<b>%{y}</b><br>%{x}: %{z:.0f}<extra></extra>") |>
     layout(xaxis = list(title = ""), yaxis = list(title = "")) |>
@@ -74,9 +73,9 @@ g1_radar_analise <- function() {
              "Tonelagem dos navios")
   d <- indexar_analise(guerras_analise$g1$dados) |> filter(nome %in% itens)
   p <- plot_ly(type = "scatterpolar", mode = "lines+markers", fill = "toself")
-  series <- list(list(1914, "1914", "#8AA9B0", "rgba(138,169,176,0.10)"),
-                 list(1917, "1917", "#B3432B", "rgba(179,67,43,0.25)"),
-                 list(1919, "1919", "#1D5C63", "rgba(29,92,99,0.20)"))
+  series <- list(list(1914, "1914", "#9AA9A0", "rgba(154,169,160,0.10)"),
+                 list(1917, "1917", "#992028", "rgba(153,32,40,0.22)"),
+                 list(1919, "1919", "#1F8A55", "rgba(31,138,85,0.20)"))
   for (s in series) {
     v <- d |> filter(Year == s[[1]])
     v <- v[match(itens, v$nome), ]
@@ -102,14 +101,14 @@ g1_halteres_analise <- function() {
     mutate(nome = factor(nome, levels = nome))
   plot_ly(d, y = ~nome) |>
     add_segments(x = ~pior, xend = ~melhor, yend = ~nome, showlegend = FALSE,
-                 line = list(color = "#CFE2EA", width = 6), hoverinfo = "none") |>
-    add_markers(x = ~pior, name = "Pior ano", marker = list(color = "#B3432B", size = 11),
+                 line = list(color = "#D9DDD8", width = 6), hoverinfo = "none") |>
+    add_markers(x = ~pior, name = "Pior ano", marker = list(color = "#992028", size = 11),
                 hovertemplate = "%{y}: %{x:.0f}") |>
-    add_markers(x = ~melhor, name = "Melhor ano", marker = list(color = "#1D5C63", size = 11),
+    add_markers(x = ~melhor, name = "Melhor ano", marker = list(color = "#1F8A55", size = 11),
                 hovertemplate = "%{y}: %{x:.0f}") |>
     add_markers(x = ~fim, name = "1919",
-                marker = list(color = "#F7B538", size = 12, symbol = "diamond",
-                              line = list(color = "#0F3A40", width = 1)),
+                marker = list(color = "#D99A1C", size = 12, symbol = "diamond",
+                              line = list(color = "#1F2A24", width = 1)),
                 hovertemplate = "%{y}: %{x:.0f}") |>
     layout(xaxis = list(title = "Índice (escala logarítmica)", type = "log",
                         tickvals = c(5, 10, 25, 50, 100, 200, 500, 1000)),
@@ -136,7 +135,7 @@ g2_colunas_analise <- function() {
     filter(Year %in% c(1938, 1944, 1948)) |>
     mutate(ano = as.character(Year))
   plot_ly(d, x = ~nome, y = ~indice, color = ~ano,
-          colors = c("#4FA6B0", "#F7B538", "#1D5C63"), type = "bar",
+          colors = c("#9AA9A0", "#992028", "#1F8A55"), type = "bar",
           hovertemplate = "%{x}: %{y:.0f}") |>
     layout(barmode = "group",
            xaxis = list(title = "", categoryorder = "array", categoryarray = itens),
@@ -149,7 +148,7 @@ g2_area_analise <- function() {
   d <- guerras_analise$g2$dados |>
     filter(produto %in% c("Cotton_yarn", "Flock_yarn", "Other_yarn"))
   plot_ly(d, x = ~Year, y = ~producao, color = ~nome,
-          colors = c("#1D5C63", "#F7B538", "#4FA6B0"),
+          colors = c("#1F8A55", "#D99A1C", "#992028"),
           type = "scatter", mode = "lines", stackgroup = "fios",
           hovertemplate = "%{x}: %{y:,.0f} t") |>
     layout(xaxis = list(title = "", dtick = 1), yaxis = list(title = "Toneladas"),
@@ -188,7 +187,7 @@ tabela_guerra_analise <- function(d, anos) {
     formatRound(as.character(anos), 0, mark = ".", dec.mark = ",") |>
     formatRound("Variação (%)", 1, mark = ".", dec.mark = ",") |>
     formatStyle("Variação (%)", fontWeight = "bold",
-                color = styleInterval(0, c("#B3432B", "#1D5C63")))
+                color = styleInterval(0, c("#992028", "#1F8A55")))
 }
 
 
@@ -204,13 +203,13 @@ cartao_tabela_analise <- function(titulo, id) {
 ui_analise <- function() {
   pagina("analise", "Análise", "A indústria italiana nas duas guerras mundiais",
          navset_tab(
-           nav_panel(guerras_analise$g1$titulo, br(),
+           nav_panel(guerras_analise$g1$titulo,
                      cartao_analise("Mapa de calor da produção (primeiro ano = 100)", "g1_calor", "480px"),
                      cartao_analise("Antes, durante e depois (1914 = 100)", "g1_radar", "480px"),
                      cartao_analise("Do pior ao melhor ano de cada produto", "g1_halteres", "480px"),
                      cartao_tabela_analise("Produção em 1914 e 1919", "g1_tabela")
            ),
-           nav_panel(guerras_analise$g2$titulo, br(),
+           nav_panel(guerras_analise$g2$titulo,
                      cartao_analise("Antes, durante e depois", "g2_colunas"),
                      cartao_analise("Produção de fios por tipo", "g2_area"),
                      cartao_tabela_analise("Produção em 1938, 1944 e 1948", "g2_tabela")

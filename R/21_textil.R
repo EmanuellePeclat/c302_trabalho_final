@@ -1,29 +1,12 @@
 # =====================================================================
-# PÁGINA TÊXTIL  —  VERSÃO CONVERTIDA (para comparar)
-# =====================================================================
-# Este arquivo é o têxtil.R adaptado ao molde do projeto.
-# Para usar: copie TUDO isto para R/21_textil.R (substituindo).
-# (DT e plotly já estão em R/00_pacotes.R — não precisa adicionar nada.)
-#
-# O QUE FOI TIRADO / MUDADO do código original:
-#   - library(shinydashboard), library(fresh)  -> não usa mais
-#   - download.file + read_csv               -> `textiles` já vem de R/01_dados.R
-#   - dashboardPage / menuItem / box         -> pagina() + navset_tab + card
-#   - valueBox / valueBoxOutput              -> value_box + textOutput
-#   - dashboardSidebar com os filtros        -> layout_sidebar (filtros à esquerda,
-#                                               valem para as 2 abas, como antes)
-#   - shinyApp(ui, server)                   -> o app.R já faz isso
-#   - guerras  -> guerras_textil  (a página Transporte também tem guerras)
-#   - todos os IDs e nomes ganharam _textil no fim
-#
-# Os gráficos (plot_ly) estão IGUAIS ao original.
+# PÁGINA TÊXTIL 
 # =====================================================================
 
 setor_textil <- "Têxteis"
 
 
 # =====================================================================
-# PARTE 1 — DADOS E AJUDANTES
+# PARTE 1  DADOS E AJUDANTES
 # =====================================================================
 
 # (o download foi APAGADO: textiles já existe, vem de R/01_dados.R)
@@ -32,11 +15,11 @@ tex_textil <- textiles |> arrange(Year)
 # períodos de guerra
 guerras_textil <- tribble(
   ~nome,           ~ini, ~fim, ~cor,
-  "Independência", 1866, 1866, "#8e7cc3",
-  "Ítalo-Turca",   1911, 1912, "#e6a23c",
-  "1ª Guerra",     1915, 1918, "#c0392b",
-  "Etiópia",       1935, 1936, "#d4a017",
-  "2ª Guerra",     1940, 1945, "#7f1d1d"
+  "Independência", 1866, 1866, "#9AA9A0",
+  "Ítalo-Turca",   1911, 1912, "#D99A1C",
+  "1ª Guerra",     1915, 1918, "#992028",
+  "Etiópia",       1935, 1936, "#D99A1C",
+  "2ª Guerra",     1940, 1945, "#992028"
 )
 
 # coloca as faixas das guerras atrás de um gráfico plotly
@@ -87,8 +70,7 @@ ui_textil <- function() {
                             choices = c("Fio e Tecido" = "ambos", "Fio" = "fio",
                                         "Tecido" = "tecido", "Seda" = "seda"),
                             selected = "ambos"),
-               p(style = "color: #888; font-size: 11px; margin-top: 20px;",
-                 "Fonte: ISTAT / TidyTuesday")
+               p(class = "fonte-textil", "Fonte: ISTAT / TidyTuesday")
              ),
              
              navset_tab(
@@ -96,12 +78,16 @@ ui_textil <- function() {
                # ------------ ABA 1 (era tabName = "industria") ------------
                nav_panel("Indústria & Guerras",
                          layout_columns(
-                           value_box(textOutput("vb_prod_fim_txt_textil"),  textOutput("vb_prod_fim_textil"),
-                                     showcase = icon("chart-bar"),  theme = "primary"),
-                           value_box(textOutput("vb_queda_txt_textil"),     textOutput("vb_queda_textil"),
+                           # mesmo formato dos cards de Alimentos: título, número, detalhe
+                           value_box("Fio total",               textOutput("vb_prod_fim_textil"),
+                                     textOutput("vb_prod_fim_sub_textil"),
+                                     showcase = icon("chart-bar")),
+                           value_box("Maior queda",             textOutput("vb_queda_textil"),
+                                     textOutput("vb_queda_sub_textil"),
                                      showcase = icon("arrow-down"), theme = "danger"),
-                           value_box("Correlação fio × tecido",            textOutput("vb_correlacao_textil"),
-                                     showcase = icon("link"),       theme = "success")
+                           value_box("Correlação fio × tecido", textOutput("vb_correlacao_textil"),
+                                     textOutput("vb_correlacao_sub_textil"),
+                                     showcase = icon("link"))
                          ),
                          layout_columns(
                            col_widths = c(8, 4),
@@ -121,10 +107,12 @@ ui_textil <- function() {
                # ------------ ABA 2 (era tabName = "fibras") ------------
                nav_panel("Fibras & Substituição",
                          layout_columns(
-                           value_box(textOutput("vb_algodao_txt_textil"), textOutput("vb_algodao_textil"),
-                                     showcase = icon("leaf"),   theme = "success"),
-                           value_box(textOutput("vb_seda_txt_textil"),    textOutput("vb_seda_textil"),
-                                     showcase = icon("scroll"), theme = "purple")
+                           value_box("Pico do algodão", textOutput("vb_algodao_textil"),
+                                     textOutput("vb_algodao_sub_textil"),
+                                     showcase = icon("leaf")),
+                           value_box("Pico da seda",    textOutput("vb_seda_textil"),
+                                     textOutput("vb_seda_sub_textil"),
+                                     showcase = icon("scroll"))
                          ),
                          layout_columns(
                            card(card_header("Composição do Fio"),
@@ -157,7 +145,7 @@ server_textil <- function(input, output, session) {
   # ---------------- cartões (eram valueBox) ----------------
   ult_fio <- reactive(d() %>% filter(!is.na(Total_yarn)) %>% arrange(Year) %>% tail(1))
   output$vb_prod_fim_textil     <- renderText(paste0(round(ult_fio()$Total_yarn / 1000), " mil t"))
-  output$vb_prod_fim_txt_textil <- renderText(paste0("Fio total em ", ult_fio()$Year))
+  output$vb_prod_fim_sub_textil <- renderText(paste0("Em ", ult_fio()$Year))
   
   pior <- reactive({
     x <- variacao_textil(d())
@@ -165,37 +153,39 @@ server_textil <- function(input, output, session) {
     x[which.min(x$v), ]
   })
   output$vb_queda_textil     <- renderText(paste0(round(pior()$v), "%"))
-  output$vb_queda_txt_textil <- renderText(paste0("Maior queda (", pior()$Year, ")"))
+  output$vb_queda_sub_textil <- renderText(paste0("Variação em ", pior()$Year))
   
   output$vb_correlacao_textil <- renderText({
     x <- d() %>% filter(!is.na(Total_yarn), !is.na(Total_textiles))
-    round(cor(x$Total_yarn, x$Total_textiles, use = "complete.obs"), 2)
+    fmt_num(cor(x$Total_yarn, x$Total_textiles, use = "complete.obs"), 2)
   })
+  output$vb_correlacao_sub_textil <- renderText(
+    paste0("Período ", input$anos_textil[1], "–", input$anos_textil[2]))
   
   pico_alg <- reactive({
     x <- d() %>% filter(!is.na(Cotton_yarn), !is.na(Total_yarn))
     x[which.max(x$Cotton_yarn / x$Total_yarn), ]
   })
   output$vb_algodao_textil     <- renderText(paste0(round(pico_alg()$Cotton_yarn / pico_alg()$Total_yarn * 100), "%"))
-  output$vb_algodao_txt_textil <- renderText(paste0("Pico do algodão (", pico_alg()$Year, ")"))
+  output$vb_algodao_sub_textil <- renderText(paste0("Do fio total em ", pico_alg()$Year))
   
   pico_seda <- reactive({
     x <- d() %>% filter(!is.na(Raw_silk))
     x[which.max(x$Raw_silk), ]
   })
-  output$vb_seda_textil     <- renderText(paste0(round(pico_seda()$Raw_silk), " t"))
-  output$vb_seda_txt_textil <- renderText(paste0("Pico da seda (", pico_seda()$Year, ")"))
+  output$vb_seda_textil     <- renderText(paste0(fmt_num(pico_seda()$Raw_silk, 0), " t"))
+  output$vb_seda_sub_textil <- renderText(paste0("Em ", pico_seda()$Year))
   
   # ---------------- gráficos (iguais ao original) ----------------
   output$p_producao_textil <- renderPlotly({
     x <- d()
     p <- plot_ly(x, x = ~Year)
     if (input$metrica_textil %in% c("ambos", "fio"))
-      p <- p %>% add_lines(y = ~Total_yarn / 1000, name = "Fio", line = list(color = "#2C3E50"))
+      p <- p %>% add_lines(y = ~Total_yarn / 1000, name = "Fio", line = list(color = "#1F8A55"))
     if (input$metrica_textil %in% c("ambos", "tecido"))
-      p <- p %>% add_lines(y = ~Total_textiles / 1000, name = "Tecido", line = list(color = "#18BC9C"))
+      p <- p %>% add_lines(y = ~Total_textiles / 1000, name = "Tecido", line = list(color = "#D99A1C"))
     if (input$metrica_textil == "seda")
-      p <- p %>% add_lines(y = ~Raw_silk, name = "Seda", line = list(color = "#7B5EA7"))
+      p <- p %>% add_lines(y = ~Raw_silk, name = "Seda", line = list(color = "#992028"))
     
     p %>% layout(xaxis = list(title = ""), yaxis = list(title = "Volume"),
                  legend = list(orientation = "h", y = -0.2)) %>%
@@ -205,7 +195,7 @@ server_textil <- function(input, output, session) {
   
   output$p_variacao_textil <- renderPlotly({
     x <- variacao_textil(d())
-    cor_barra <- ifelse(x$v < 0, "#E74C3C", "#2ECC71")
+    cor_barra <- ifelse(x$v < 0, "#992028", "#1F8A55")
     plot_ly(x, x = ~Year, y = ~v, type = "bar", marker = list(color = cor_barra)) %>%
       layout(xaxis = list(title = ""), yaxis = list(title = "%", range = c(-100, 100))) %>%
       guerra() %>%
@@ -216,7 +206,7 @@ server_textil <- function(input, output, session) {
     x <- d() %>% filter(!is.na(Total_yarn), Total_yarn > 0) %>%
       mutate(ef = Total_textiles / Total_yarn)
     plot_ly(x, x = ~Year, y = ~ef, type = "scatter", mode = "lines",
-            line = list(color = "#E67E22")) %>%
+            line = list(color = "#D99A1C")) %>%
       layout(xaxis = list(title = ""), yaxis = list(title = "Tecido / Fio", range = c(0, 1.8))) %>%
       guerra() %>%
       config(displayModeBar = FALSE)
@@ -231,7 +221,7 @@ server_textil <- function(input, output, session) {
     x <- bind_rows(x1, x2) %>% filter(!is.na(idx))
     
     plot_ly(x, x = ~Year, y = ~idx, color = ~g, type = "scatter", mode = "lines+markers",
-            colors = c("1ª Guerra" = "#c0392b", "2ª Guerra" = "#2980b9")) %>%
+            colors = c("1ª Guerra" = "#992028", "2ª Guerra" = "#1F8A55")) %>%
       layout(xaxis = list(title = "", range = c(1914, 1950)),
              yaxis = list(title = "Índice (Base 100)"),
              legend = list(orientation = "h", y = -0.2)) %>%
@@ -249,7 +239,7 @@ server_textil <- function(input, output, session) {
     
     plot_ly(x, x = ~Year, y = ~Pct, color = ~Fibra, type = "scatter", mode = "lines",
             stackgroup = "one", groupnorm = "percent",
-            colors = c("Algodão" = "#2C3E50", "Flock" = "#E08E0B", "Outras" = "#A23B72")) %>%
+            colors = c("Algodão" = "#1F8A55", "Flock" = "#D99A1C", "Outras" = "#992028")) %>%
       layout(xaxis = list(title = ""), yaxis = list(title = "%", ticksuffix = "%"),
              legend = list(orientation = "h", y = -0.2)) %>%
       guerra() %>%
@@ -260,9 +250,9 @@ server_textil <- function(input, output, session) {
     x <- d() %>% filter(!is.na(Cotton_yarn), !is.na(Raw_silk))
     plot_ly(x, x = ~Year) %>%
       add_lines(y = ~Cotton_yarn / 1000, name = "Algodão",
-                line = list(color = "#18BC9C"), yaxis = "y") %>%
+                line = list(color = "#D99A1C"), yaxis = "y") %>%
       add_lines(y = ~Raw_silk, name = "Seda",
-                line = list(color = "#7B5EA7", dash = "dot"), yaxis = "y2") %>%
+                line = list(color = "#992028", dash = "dot"), yaxis = "y2") %>%
       layout(xaxis  = list(title = ""),
              yaxis  = list(title = "Algodão (mil t)"),
              yaxis2 = list(title = "Seda (t) log", overlaying = "y", side = "right", type = "log"),

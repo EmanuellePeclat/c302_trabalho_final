@@ -1,34 +1,6 @@
-# =====================================================================
-# PÁGINA PANORAMA — Dashboard 1 (Visão geral) + Dashboard 2 (Perguntas)
-# =====================================================================
-# Responsável: ____________
-#
-# Organizado igual ao grafico_test.R:
-#   PARTE 1 — DADOS DO PANORAMA        tabelas prontas que os gráficos usam
-#   PARTE 2 — GRÁFICOS DO DASHBOARD 1  uma função por gráfico
-#   PARTE 3 — GRÁFICOS DO DASHBOARD 2  uma função por gráfico
-#   PARTE 4 — HTML                     cartões de números e top 3 (div)
-#   PARTE 5 — TELA (UI)                onde cada gráfico aparece
-#   PARTE 6 — SERVER                   liga a tela aos gráficos (1 linha cada)
-#   PARTE 7 — CSS                      o visual, entre aspas
-#
-# COMO CRIAR UM GRÁFICO NOVO (3 passos):
-#   1. PARTE 2 ou 3: escreva  grafico_xxx <- function(ano) { ggplot(...) }
-#      (teste no console:  grafico_xxx(1950)  — o gráfico aparece no Plots)
-#   2. PARTE 5: coloque  plotOutput("xxx")  no card onde ele deve aparecer
-#   3. PARTE 6: ligue    output$xxx <- renderPlot(grafico_xxx(input$ano_home))
-# =====================================================================
-
-
-# =====================================================================
-# PARTE 1 — DADOS DO PANORAMA (tabelas prontas)
-# =====================================================================
-# Os dados base (dados, volume_setor, resumo_produtos) vêm de R/01_dados.R.
-# Aqui ficam só as tabelas que o Panorama usa.
-# O app não tem filtros: usamos sempre os 3 setores e o período inteiro.
 
 # ---------------------------------------------------------------------
-# Volume acumulado de cada setor até um ano (usado na rosca)
+# Graficos:
 # ---------------------------------------------------------------------
 volume_acum_ate <- function(ano) {
   volume_setor |>
@@ -38,13 +10,6 @@ volume_acum_ate <- function(ano) {
     mutate(pct = t / sum(t))
 }
 
-# ---------------------------------------------------------------------
-# Índice base 100 de cada setor (usado no gráfico 1 do Dashboard 2)
-# ---------------------------------------------------------------------
-# Índice base 100 ENCADEADO por setor.
-# Cada produto tem uma unidade diferente, então olhamos só a VARIAÇÃO anual (em log)
-# de cada produto; o setor anda pela MEDIANA dessas variações (a mediana evita que
-# um produto que "nasce" com valores minúsculos domine o setor).
 # O índice começa em 100 no primeiro ano com dado de cada setor.
 indice_encadeado <- function(df) {
   df |>
@@ -72,11 +37,7 @@ indice_setores <- dados |>
   filter(setor %in% todos_setores, Year >= periodo_total[1], Year <= periodo_total[2]) |>
   indice_encadeado()
 
-# ---------------------------------------------------------------------
-# Correlação entre os produtos (usado no mapa de calor do Dashboard 2)
-# ---------------------------------------------------------------------
-# Para cada produto: quanto ele variou de um ano para o outro (em log).
-# Depois comparamos as variações de cada par de produtos (correlação).
+
 calcular_correlacao <- function() {
   w <- dados |>
     filter(setor %in% todos_setores, producao > 0,
@@ -88,18 +49,21 @@ calcular_correlacao <- function() {
     filter(!is.na(d)) |>
     select(Year, produto, d) |>
     pivot_wider(names_from = produto, values_from = d)
-  ok <- names(w)[-1][colSums(!is.na(w[-1])) >= 12]
-  x <- as.matrix(w[ok])
+  x <- as.matrix(w[-1])
   m <- suppressWarnings(cor(x, use = "pairwise.complete.obs"))
   m[crossprod(!is.na(x)) < 10] <- NA                       # poucos anos em comum
-  m0 <- m; m0[is.na(m0)] <- 0
-  ordem <- hclust(as.dist(1 - m0))$order                   # agrupa produtos parecidos
-  list(m = m, ordem = ordem)
+  diag(m) <- NA                                            # não comparar com ele mesmo
+  m
 }
 
-# a tabela pronta + qual setor é cada produto
-correlacao       <- calcular_correlacao()
-setor_do_produto <- dados |> distinct(produto, setor)
+# para cada produto: o outro produto que mais sobe e desce junto com ele
+parceiros <- calcular_correlacao() |>
+  as_tibble(rownames = "produto") |>
+  pivot_longer(-produto, names_to = "parceiro", values_to = "r") |>
+  filter(!is.na(r)) |>
+  group_by(produto) |>
+  slice_max(r, n = 1, with_ties = FALSE) |>
+  ungroup()
 
 
 # =====================================================================
@@ -161,15 +125,15 @@ grafico_stream <- function(setores_sel, anos, ano_sel, modo = "ton") {
     ungroup() |>
     filter(larg > 0.045 * esp) |>
     mutate(y = (ymin + ymax) / 2,
-           cor_txt = ifelse(setor == "Alimentos", "#FFFFFF", "#0F3A40"))
+           cor_txt = ifelse(setor == "Têxteis", "#1F2A24", "#FFFFFF"))
   
   topo_y <- max(suav$ymax)
   p <- ggplot(suav, aes(Year)) +
     geom_ribbon(aes(ymin = ymin, ymax = ymax, fill = setor), color = "white", linewidth = 0.35) +
-    geom_vline(xintercept = ano_sel, color = "#0F3A40", linewidth = 0.6) +
+    geom_vline(xintercept = ano_sel, color = "#1F2A24", linewidth = 0.6) +
     geom_label(data = tibble(x = ano_sel, y = topo_y), aes(x, y, label = ano_sel),
                inherit.aes = FALSE, vjust = -0.2, size = 3.4, fontface = "bold",
-               color = "white", fill = "#0F3A40", label.size = 0, label.r = unit(3, "pt")) +
+               color = "white", fill = "#1F2A24", label.size = 0, label.r = unit(3, "pt")) +
     geom_text(data = rot, aes(Year, y, label = setor, color = cor_txt),
               fontface = "bold", size = 3.8, inherit.aes = FALSE) +
     scale_fill_manual(values = cores, guide = "none") +
@@ -177,7 +141,7 @@ grafico_stream <- function(setores_sel, anos, ano_sel, modo = "ton") {
     scale_x_continuous(breaks = seq(1860, 1990, 20), expand = expansion(mult = c(0.01, 0.03))) +
     scale_y_continuous(expand = expansion(mult = c(0.04, 0.14))) +
     theme_void() +
-    theme(axis.text.x = element_text(size = 10, color = "#5F8087", margin = margin(t = 4)),
+    theme(axis.text.x = element_text(size = 10, color = "#5C6B62", margin = margin(t = 4)),
           plot.margin = margin(6, 10, 6, 10))
   
   # barra de escala (só no modo toneladas): quanto vale uma certa espessura
@@ -186,9 +150,9 @@ grafico_stream <- function(setores_sel, anos, ano_sel, modo = "ton") {
     x0 <- min(suav$Year) + 0.012 * diff(range(suav$Year))
     p <- p +
       annotate("segment", x = x0, xend = x0, y = -b / 2, yend = b / 2,
-               color = "#0F3A40", linewidth = 0.9) +
+               color = "#1F2A24", linewidth = 0.9) +
       annotate("text", x = x0, y = b / 2, label = paste0(curto(b), " t"),
-               hjust = -0.15, vjust = -0.3, size = 3.3, color = "#0F3A40")
+               hjust = -0.15, vjust = -0.3, size = 3.3, color = "#1F2A24")
   }
   p
 }
@@ -213,7 +177,7 @@ grafico_rosca <- function(ano) {
   antes <- volume_acum_ate(ano - 10) |> mutate(anel = "antes", x = 2)
   d <- bind_rows(antes, agora) |>
     mutate(setor = factor(setor, c("Alimentos", "Têxteis", "Transporte")),
-           cor_txt = ifelse(setor == "Alimentos", "#FFFFFF", "#0F3A40"),
+           cor_txt = ifelse(setor == "Têxteis", "#1F2A24", "#FFFFFF"),
            alfa = ifelse(anel == "antes", 0.55, 1),
            rot = ifelse(pct >= 0.06, scales::percent(pct, accuracy = 1), ""))
   ggplot(d, aes(x = x, y = t, fill = setor, group = interaction(setor, anel))) +
@@ -222,7 +186,7 @@ grafico_rosca <- function(ano) {
               fontface = "bold") +
     annotate("text", x = 0.4, y = 0,
              label = paste0("1861 - ", ano, "\n", curto(sum(agora$t)), " t"),
-             size = 5.6, fontface = "bold", color = "#0F3A40", lineheight = 1) +
+             size = 5.6, fontface = "bold", color = "#1F2A24", lineheight = 1) +
     coord_polar(theta = "y") +
     scale_x_continuous(limits = c(0.4, 3.6)) +
     scale_fill_manual(values = cores) +
@@ -230,7 +194,7 @@ grafico_rosca <- function(ano) {
     scale_size_manual(values = c(antes = 3.2, agora = 4.4), guide = "none") +
     theme_void(base_size = 14) +
     theme(legend.position = "bottom", legend.title = element_blank(),
-          legend.text = element_text(size = 12, color = "#0F3A40"))
+          legend.text = element_text(size = 12, color = "#1F2A24"))
 }
 
 # texto embaixo da rosca
@@ -259,19 +223,37 @@ grafico_linha_tempo <- function() {
 }
 
 # ---------------------------------------------------------------------
-# CRESCIMENTO: quais produtos mais cresceram?
+# TABELA: quanto cada produto cresceu e com quem ele sobe e desce junto
 # ---------------------------------------------------------------------
-# Barra = último valor ÷ primeiro valor. Linha tracejada em 1× = não mudou.
-grafico_crescimento <- function() {
-  ggplot(resumo_produtos, aes(x = crescimento, y = reorder(nome_pt(produto), crescimento), fill = setor)) +
-    geom_vline(xintercept = 1, color = "#5F8087", linetype = "dashed") +
-    geom_col(width = 0.7) +
-    scale_x_log10(labels = function(x) paste0(prettyNum(x, big.mark = "."), "×")) +
-    scale_fill_manual(values = cores) +
-    labs(x = "Quantas vezes cresceu (escala log)", y = NULL) +
-    tema_mix +
-    theme(panel.grid.major.y = element_blank(),
-          axis.text.y = element_text(size = 10))
+# Uma linha por produto, do que mais cresceu para o que menos cresceu.
+# Dá para ordenar pela coluna, buscar e baixar em CSV.
+tabela_produtos <- function() {
+  t <- resumo_produtos |>
+    left_join(parceiros, by = "produto") |>
+    arrange(desc(crescimento)) |>
+    mutate(Produto = nome_pt(produto),
+           junto = ifelse(is.na(parceiro), "—", nome_pt(parceiro))) |>
+    select(Produto, Setor = setor, `Primeiro ano` = inicio, `Último ano` = fim,
+           `Crescimento (×)` = crescimento,
+           `Sobe e desce mais junto com` = junto, `Correlação` = r)
+
+  datatable(
+    t, rownames = FALSE, extensions = "Buttons", class = "compact stripe",
+    options = list(
+      dom = "Blfrtip", pageLength = 10, scrollX = TRUE,
+      order = list(),                      # mantém a ordem que vem do R
+      buttons = list(list(extend = "csv", text = "Baixar CSV", bom = TRUE)),
+      language = list(
+        search = "Buscar:", lengthMenu = "Mostrar _MENU_ linhas",
+        info = "_START_–_END_ de _TOTAL_", infoEmpty = "Nenhum resultado",
+        infoFiltered = "(de _MAX_)", zeroRecords = "Nenhum resultado",
+        paginate = list(previous = "Anterior", `next` = "Próximo")
+      )
+    )
+  ) |>
+    formatRound(c("Crescimento (×)", "Correlação"), 2, mark = ".", dec.mark = ",") |>
+    formatStyle("Crescimento (×)", fontWeight = "bold",
+                color = styleInterval(1, c("#992028", "#1F8A55")))
 }
 
 
@@ -353,10 +335,10 @@ grafico_sankey <- function(fl) {
     geom_rect(data = R, aes(xmin = 1, xmax = 1.025, ymin = lo, ymax = hi, fill = setor)) +
     geom_text(data = L, aes(x = -0.04, y = (lo + hi) / 2,
                             label = paste0(setor, "\n", curto(h), " t")),
-              hjust = 1, color = "#0F3A40", size = 4, fontface = "bold", lineheight = 0.95) +
+              hjust = 1, color = "#1F2A24", size = 4, fontface = "bold", lineheight = 0.95) +
     geom_text(data = R, aes(x = 1.04, y = (lo + hi) / 2,
                             label = paste0(rotulo, "   ", curto(t), " t")),
-              hjust = 0, color = "#5F8087", size = 3.5) +
+              hjust = 0, color = "#5C6B62", size = 3.5) +
     scale_fill_manual(values = cores) +
     scale_x_continuous(limits = c(-0.42, 1.68)) +
     theme_void() +
@@ -390,8 +372,8 @@ grafico_indice <- function(ano) {
   ic  <- indice_setores
   fim <- ic |> group_by(setor) |> slice_max(Year, n = 1, with_ties = FALSE) |> ungroup()
   ggplot(ic, aes(Year, indice, color = setor)) +
-    geom_hline(yintercept = 100, linetype = "dashed", color = "#8FB3BB") +
-    geom_vline(xintercept = ano, linetype = "dotted", color = "#0F3A40", linewidth = 0.7) +
+    geom_hline(yintercept = 100, linetype = "dashed", color = "#A9B5AD") +
+    geom_vline(xintercept = ano, linetype = "dotted", color = "#1F2A24", linewidth = 0.7) +
     geom_line(linewidth = 1.3) +
     geom_text(data = fim, aes(label = paste0("×", fmt_num(indice / 100, 1))),
               hjust = -0.2, fontface = "bold", size = 4.4, show.legend = FALSE) +
@@ -414,48 +396,11 @@ texto_indice <- function() {
          " vezes maior em ", r$anos[1], " anos.")
 }
 
-# ---------------------------------------------------------------------
-# 2. QUAIS PRODUTOS SOBEM E DESCEM JUNTOS? (mapa de calor)
-# ---------------------------------------------------------------------
-# Verde escuro = sobem e descem juntos. Amarelo = quando um sobe, o outro desce.
-grafico_calor <- function() {
-  m <- correlacao$m; ord <- rownames(m)[correlacao$ordem]
-  long <- as_tibble(m, rownames = "a") |>
-    pivot_longer(-a, names_to = "b", values_to = "r") |>
-    mutate(a = factor(a, ord), b = factor(b, ord))
-  cor_eixo <- cores[setor_do_produto$setor[match(ord, setor_do_produto$produto)]]
-  ggplot(long, aes(a, b, fill = r)) +
-    geom_tile(color = "#FFFFFF", linewidth = 0.5) +
-    scale_fill_gradient2(low = "#F7B538", mid = "#F3F8FA", high = "#1D5C63",
-                         midpoint = 0, limits = c(-1, 1), na.value = "#E8F0F3",
-                         name = "Correlação") +
-    scale_x_discrete(labels = nome_pt) +
-    scale_y_discrete(labels = nome_pt) +
-    coord_fixed() +
-    labs(x = NULL, y = NULL) +
-    tema_mix +
-    theme(panel.grid = element_blank(),
-          legend.position = "right",
-          legend.title = element_text(size = 11),
-          axis.text.x = element_text(angle = 45, hjust = 1, size = 9, color = cor_eixo),
-          axis.text.y = element_text(size = 9, color = cor_eixo))
-}
-
-# frase embaixo do gráfico
-texto_calor <- function() {
-  par <- as_tibble(correlacao$m, rownames = "a") |>
-    pivot_longer(-a, names_to = "b", values_to = "r") |>
-    filter(a < b, !is.na(r))
-  forte <- par |> slice_max(r, n = 1, with_ties = FALSE)
-  paste0("Os produtos que mais andam juntos são ", nome_pt(forte$a), " e ", nome_pt(forte$b), ".")
-}
-
-
 # =====================================================================
 # PARTE 4 — HTML DO PANORAMA (as caixas div)
 # =====================================================================
 # Aqui só se MONTA a estrutura (div, span). O visual de cada class
-# está no CSS da PARTE 7.   Ex.: class = "bud-bar"  ->  .bud-bar { }
+# está em www/panorama.css.   Ex.: class = "bud-bar"  ->  .bud-bar { }
 
 # ---------------------------------------------------------------------
 # CARTÕES DE NÚMEROS (topo do Dashboard 1 e do Dashboard 2)
@@ -502,7 +447,7 @@ montar_kpis <- function(ano, d1 = FALSE) {
   }
   np <- function(st) length(unique(dados$produto[dados$setor == st]))
   div(class = "d2-kpis",
-      mk("Total",      "Volume total",  "#0F3A40",             paste(np("Alimentos") + np("Têxteis") + np("Transporte"), "produtos")),
+      mk("Total",      "Volume total",  "#1F2A24",             paste(np("Alimentos") + np("Têxteis") + np("Transporte"), "produtos")),
       mk("Alimentos",  "Alimentos",     cores[["Alimentos"]],  paste(np("Alimentos"),  "produtos")),
       mk("Têxteis",    "Têxteis",       cores[["Têxteis"]],    paste(np("Têxteis"),    "produtos")),
       mk("Transporte", "Transporte",    cores[["Transporte"]], paste(np("Transporte"), "produtos")))
@@ -545,16 +490,12 @@ html_top3 <- function(tp) {
 # plotOutput("xxx") = espaço para o gráfico que o server manda em output$xxx
 
 # ---------------------------------------------------------------------
-# Página Panorama: os 2 botões + o Dashboard 1
+# Página Panorama: o menu com os 2 dashboards + o Dashboard 1
 # ---------------------------------------------------------------------
 ui_panorama <- function() {
   pagina("home", "Panorama", "Indústria italiana, 1861–1985",
-         tags$style(HTML(css_panorama)),   # <- o CSS da PARTE 7 (fim do arquivo)
-         div(class = "sub-nav",
-             radioButtons("sub_home", NULL, inline = TRUE, selected = "d1",
-                          choices = c("Dashboard 1 · Visão geral" = "d1",
-                                      "Dashboard 2 · Perguntas" = "d2"))),
-         conditionalPanel("input.sub_home == 'd1'",
+         navset_tab(                          # menu padrão (visual em www/geral.css)
+           nav_panel("Dashboard 1 · Visão geral",
                           uiOutput("d1_kpis"),
                           layout_columns(
                             col_widths = c(8, 4),
@@ -569,14 +510,15 @@ ui_panorama <- function() {
                                  plotOutput("pizza_home", height = "400px"),
                                  textOutput("leg_pizza"))
                           ),
-                          layout_columns(
-                            card(card_header("Desde quando cada produto é registrado?"),
-                                 plotOutput("grafico_linha_tempo", height = "440px")),
-                            card(card_header("Quais produtos mais cresceram? (último ÷ primeiro ano)"),
-                                 plotOutput("grafico_crescimento", height = "440px"))
-                          )
-         ),
-         conditionalPanel("input.sub_home == 'd2'", ui_dash2())   # <- logo abaixo
+                          card(card_header("Desde quando cada produto é registrado?"),
+                               plotOutput("grafico_linha_tempo", height = "440px")),
+                          card(fill = FALSE,
+                               card_header("Tabela dos produtos"),
+                               p(class = "por-que", "Crescimento = último ano ÷ primeiro ano. Correlação perto de 1: os dois produtos sobem e descem juntos; perto de 0: pouca relação."),
+                               DTOutput("tab_produtos", fill = FALSE))
+           ),
+           nav_panel("Dashboard 2 · Perguntas", ui_dash2())   # <- logo abaixo
+         )
   )
 }
 
@@ -609,11 +551,7 @@ ui_dash2 <- function() {
       card(card_header("1. Que setor cresceu mais rápido?"),
            por_que("Todos os setores começam em 100, para poder comparar. Quanto mais alta a linha, mais o setor cresceu. A linha pontilhada é o ano escolhido."),
            plotOutput("d2_crescimento", height = "360px"),
-           textOutput("d2_crescimento_txt")),
-      card(card_header("2. Quais produtos sobem e descem juntos?"),
-           por_que("Cada quadradinho compara dois produtos. Verde escuro: sobem e descem juntos. Amarelo: quando um sobe, o outro desce."),
-           plotOutput("d2_calor", height = "680px"),
-           textOutput("d2_calor_txt"))
+           textOutput("d2_crescimento_txt"))
   )
 }
 
@@ -637,7 +575,8 @@ server_panorama <- function(input, output, session) {
   output$leg_pizza           <- renderText(legenda_rosca(input$ano_home))
 
   output$grafico_linha_tempo <- renderPlot(grafico_linha_tempo()) |> bindCache("v1")
-  output$grafico_crescimento <- renderPlot(grafico_crescimento()) |> bindCache("v1")
+  # server = FALSE: o botão "Baixar CSV" leva todas as linhas
+  output$tab_produtos        <- renderDT(tabela_produtos(), server = FALSE)
 
   # ---- Dashboard 2 (usa o slider input$ano_d2) ----
   output$d2_kpis             <- renderUI(montar_kpis(input$ano_d2))
@@ -648,75 +587,4 @@ server_panorama <- function(input, output, session) {
   output$d2_crescimento      <- renderPlot(bg = "transparent", grafico_indice(input$ano_d2)) |> bindCache(input$ano_d2)
   output$d2_crescimento_txt  <- renderText(texto_indice())
 
-  output$d2_calor            <- renderPlot(bg = "transparent", grafico_calor()) |> bindCache("v1")
-  output$d2_calor_txt        <- renderText(texto_calor())
 }
-
-
-# =====================================================================
-# PARTE 7 — CSS DO PANORAMA (o visual)
-# =====================================================================
-# Tudo o que está ENTRE AS ASPAS abaixo é CSS, não é R.
-# Ligação R <-> CSS pelo nome da classe:
-#   no R (lá em cima):  div(class = "kpi-val", ...)
-#   no CSS (aqui):      .kpi-val { ... }
-# O ui_panorama() coloca este texto na página com tags$style(HTML(css_panorama)).
-# ---------------------------------------------------------------------
-css_panorama <- "
-  /* botão superior do Panorama (Dashboard 1 / Dashboard 2) */
-  .sub-nav { margin: -6px 0 22px 0; }
-  .sub-nav .shiny-options-group { display: flex; gap: 8px; flex-wrap: wrap; }
-  .sub-nav .form-check, .sub-nav .radio-inline { padding: 0; margin: 0; }
-  .sub-nav input { position: absolute; opacity: 0; pointer-events: none; }
-  .sub-nav label { margin: 0; cursor: pointer; }
-  .sub-nav label span {
-    display: inline-block; padding: 8px 18px; border-radius: 999px;
-    border: 1px solid #CBDDE5; background: #fff; color: #7FB2BD;
-    font-size: 13px; font-weight: 600; transition: all .2s;
-  }
-  .sub-nav label:hover span { background: #D6E8EE; }
-  .sub-nav input:checked + span {
-    background: #0F3A40; border-color: #0F3A40; color: #fff;
-    box-shadow: 0 6px 14px rgba(15, 58, 64, .18);
-  }
-  .por-que { color: #5F8087; font-size: 13px; margin: 0 0 10px 0; }
-
-
-  /* ---------- DASHBOARD 2: mesmo visual claro do Dashboard 1 ---------- */
-  .d2-top { display: flex; justify-content: space-between; align-items: center;
-            gap: 20px; flex-wrap: wrap; margin-bottom: 14px; }
-  .d2-top h3 { margin: 0; font-size: 24px; font-weight: 700; color: #0F3A40; }
-  .d2-top p  { margin: 2px 0 0 0; color: #5F8087; font-size: 13px; }
-  .d2-slider { flex: 0 1 470px; min-width: 280px; }
-  .d2 .form-group { margin-bottom: 0; }
-  .d2 .irs--shiny .irs-bar { background: #F7B538; border-color: #F7B538; }
-  .d2 .irs--shiny .irs-handle { background: #fff; border: 3px solid #F7B538; }
-  .d2 .irs--shiny .irs-single, .d2 .irs--shiny .irs-from, .d2 .irs--shiny .irs-to { background: #F7B538; color: #0F3A40; font-weight: 700; }
-
-  /* cartões de valor com mini gráfico */
-  .d2-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
-  .kpi { background: #fff; border: 1px solid #CFE2EA; border-radius: 20px; padding: 16px 18px;
-         box-shadow: 0 10px 40px rgba(29, 92, 99, .10); }
-  .kpi-top { display: flex; align-items: center; gap: 8px; color: #5F8087; font-size: 13px; font-weight: 600; }
-  .kpi-dot { width: 10px; height: 10px; border-radius: 50%; }
-  .kpi-val { font-size: 28px; font-weight: 700; margin: 8px 0 6px; color: #0F3A40; letter-spacing: -.5px; }
-  .kpi-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
-  .kpi small { display: block; color: #5F8087; font-size: 12px; margin-top: 4px; }
-  .chip { display: inline-block; border-radius: 8px; padding: 2px 8px; font-size: 12px; font-weight: 600; }
-  .chip-up   { background: rgba(29,92,99,.12); color: #1D5C63; }
-  .chip-down { background: rgba(214,69,65,.12); color: #C0443F; }
-  @media (max-width: 900px) { .d2-kpis { grid-template-columns: repeat(2, 1fr); } }
-
-  /* Budgets: top 3 de cada setor */
-  .bud-sec { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px 0;
-             font-weight: 700; font-size: 13px; color: #0F3A40; }
-  .bud-sec:first-child { margin-top: 2px; }
-  .bud-row { margin-bottom: 11px; }
-  .bud-line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
-  .bud-name { font-weight: 600; color: #0F3A40; }
-  .bud-val  { color: #5F8087; font-size: 12px; white-space: nowrap; }
-  .bud-bar  { height: 8px; border-radius: 99px; background: #E3EFF4; overflow: hidden; margin-top: 5px; }
-  .bud-fill { height: 100%; border-radius: 99px; }
-  .bud-badge { font-size: 10px; font-weight: 700; margin-left: 6px; padding: 1px 6px;
-               border-radius: 6px; background: rgba(247,181,56,.28); color: #8A5A00; }
-"

@@ -1,24 +1,5 @@
 # =====================================================================
-# PÁGINA ALIMENTOS —  heatmap, guerras e ranking
-# =====================================================================
-# Convertido de: codigo_principal_alimentos.R + shiny_alimentos.R
-# Molde seguido: R/20_alimentos.R
-#
-# Para usar: salve como R/21_alimentos.R
-# Precisa em R/00_pacotes.R:  library(DT)  e  library(plotly)
-#
-# REGRA: tudo termina em _alimentos (objetos, inputs e outputs),
-# para NÃO colidir com o que já existe em R/20_alimentos.R.
-# Este arquivo é autônomo: não depende de nada do 20, só de
-#   food_beverages (R/01_dados.R), cores, tema_mix e pagina() do projeto.
-#
-# O QUE FOI TIRADO do código original:
-#   - library(...)                 -> vão para R/00_pacotes.R
-#   - read_csv() do GitHub         -> food_beverages já vem de R/01_dados.R
-#   - options(DT.options ...)      -> já definido em R/20_alimentos.R (é global)
-#   - dashboardPage / menuItem     -> o menu do projeto já existe (R/03_layout.R)
-#   - box() / valueBox()           -> viraram card() / value_box() (bslib)
-#   - shinyApp(ui, server)         -> o app.R já faz isso
+# PÁGINA ALIMENTOS   heatmap, guerras e ranking
 # =====================================================================
 
 setor_alimentos <- "Alimentos"
@@ -26,7 +7,7 @@ cor_alimentos   <- unname(cores[setor_alimentos])
 
 
 # =====================================================================
-# PARTE 1 — DADOS E GRÁFICOS   (veio de codigo_principal + server)
+# PARTE 1 - DADOS E GRÁFICOS   (veio de codigo_principal + server)
 # =====================================================================
 
 variaveis_alimentos <- c(
@@ -35,13 +16,13 @@ variaveis_alimentos <- c(
 )
 
 paleta_alimentos <- c(
-  "Açúcar"           = "#1b9e77",
-  "Glicose"          = "#d95f02",
-  "Substituto_café"  = "#7570b3",
-  "Oleo_de_sementes" = "#e7298a",
-  "Etanol_1"         = "#66a61e",
-  "Etanol_2"         = "#e6ab02",
-  "Cerveja"          = "#1f78b4"
+  "Açúcar"           = "#1F8A55",
+  "Glicose"          = "#C8641E",
+  "Substituto_café"  = "#6F5A9E",
+  "Oleo_de_sementes" = "#B8457A",
+  "Etanol_1"         = "#7C8F1E",
+  "Etanol_2"         = "#D99A1C",
+  "Cerveja"          = "#2E7396"
 )
 
 # tradução das colunas + conversão: quintal -> toneladas (x / 10)
@@ -162,7 +143,7 @@ grafico_heat_alimentos <- function() {
       rotulo = ifelse(is.na(media), "", paste0(f(media), "<br>±", f(dp)))
     )
 
-  z_meio <- mean(range(d$z, na.rm = TRUE))
+  z_meio <- sum(range(d$z, na.rm = TRUE) * c(0.35, 0.65))   # texto branco só no verde escuro
   d <- d |> mutate(cor_txt = ifelse(!is.na(z) & z > z_meio, "white", "black"))
 
   anotacoes <- lapply(seq_len(nrow(d)), function(i) {
@@ -178,7 +159,7 @@ grafico_heat_alimentos <- function() {
   plot_ly(
     data = d, x = ~Decada, y = ~Variavel, z = ~z,
     type = "heatmap", text = ~hover, hoverinfo = "text",
-    colorscale = list(c(0, "#ffffcc"), c(0.5, "#fd8d3c"), c(1, "#800026")),
+    colorscale = list(c(0, "#F1F6EE"), c(0.5, "#9CCDAE"), c(0.75, "#35855A"), c(1, "#0F4D30")),
     colorbar = list(title = "log1p(média)")
   ) |>
     layout(
@@ -285,7 +266,7 @@ grafico_guerras_alimentos <- function() {
     facet_wrap(~ Variavel, scales = "free_y", ncol = 2) +
     scale_color_manual(values = paleta_alimentos, guide = "none", drop = FALSE) +
     scale_fill_manual(
-      values = c("1910s (1914–1918)" = "#f39c12", "1940s (1939–1945)" = "#e74c3c"),
+      values = c("1910s (1914–1918)" = "#D99A1C", "1940s (1939–1945)" = "#992028"),
       name = "Período destacado"
     ) +
     scale_x_continuous(breaks = eixo_x, labels = paste0(eixo_x, "s")) +
@@ -306,13 +287,7 @@ grafico_guerras_alimentos <- function() {
 ui_alimentos <- function() {
   pagina("alimentos", "Alimentos", "Visão geral, guerras e ranking da produção italiana",
 
-    # cor do cabeçalho das tabelas
-    tags$style(HTML(paste0(
-      "#tabela_brutos_alimentos thead th, #tabela_descritiva_alimentos thead th {",
-      " background-color: ", cor_alimentos, " !important; color: #fff !important; }"
-    ))),
-
-    navset_card_tab(
+    navset_tab(
 
       # ------------ ABA 1 (era aba1_visao_geral) ------------
       nav_panel("Visão Geral e KPIs",
@@ -390,14 +365,14 @@ server_alimentos <- function(input, output, session) {
   output$kpi_periodo_sub_alimentos <- renderText(paste0("Faixa de anos (", length(decadas_alimentos), " décadas)"))
 
   output$kpi_ton_alimentos <- renderText(
-    if (nrow(df_ton) == 0) "0,00 t" else paste0(fmt_br_alimentos(sum(df_ton$total_periodo)), " t")
+    if (nrow(df_ton) == 0) "0 t" else paste0(curto(sum(df_ton$total_periodo)), " t")
   )
   output$kpi_ton_sub_alimentos <- renderText(
     if (nrow(df_ton) == 0) "Sem produtos em t" else paste0("Líder: ", df_ton$Variavel[1])
   )
 
   output$kpi_hl_alimentos <- renderText(
-    if (nrow(df_hl) == 0) "0,00 hL" else paste0(fmt_br_alimentos(sum(df_hl$total_periodo)), " hL")
+    if (nrow(df_hl) == 0) "0 hL" else paste0(curto(sum(df_hl$total_periodo)), " hL")
   )
   output$kpi_hl_sub_alimentos <- renderText(
     if (nrow(df_hl) == 0) "Sem produtos em hL" else paste0("Líder: ", df_hl$Variavel[1])
@@ -409,7 +384,7 @@ server_alimentos <- function(input, output, session) {
   })
   output$kpi_maior_sub_alimentos <- renderText({
     req(nrow(df_top) > 0)
-    paste0(fmt_br_alimentos(df_top$total_periodo[1]), " ", df_top$unidade[1])
+    paste0(curto(df_top$total_periodo[1]), " ", df_top$unidade[1])
   })
 
   # ---------------- tabelas ----------------

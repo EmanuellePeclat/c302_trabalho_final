@@ -16,7 +16,7 @@
 #   - library(...)               -> já estão em R/00_pacotes.R
 #   - carregar_transport()       -> `transport` já vem de R/01_dados.R
 #   - page_navbar + tema_app     -> o menu e o tema do projeto já existem
-#   - css_app (navbar, faixa)    -> não precisa; só ficou a classe .fonte
+#   - css_app (navbar, faixa)    -> não precisa; só ficou a classe .fonte (www/transporte.css)
 #   - shinyApp(ui, server)       -> o app.R já faz isso
 #   - cores  -> cores_transporte   (!!! `cores` JÁ EXISTE no projeto,
 #                                   R/02_tema.R; com o mesmo nome ele
@@ -62,21 +62,21 @@ veiculos_transporte <- transport |>
 
 # ---- Paleta (era `cores` — RENOMEADA) ----
 cores_transporte <- c(
-  verde        = "#008C45",
-  verde_escuro = "#006B35",
+  verde        = "#1F8A55",
+  verde_escuro = "#14603B",
   branco       = "#F4F5F0",
-  vermelho     = "#CD212A",
+  vermelho     = "#992028",
   grafite      = "#1F2A24",
   cinza        = "#5C6B62"
 )
 
 cores_tipos_transporte <- c(
-  "Locomotivas a vapor e elétricas"      = "#006B35",
+  "Locomotivas a vapor e elétricas"      = "#14603B",
   "Automotrizes e locomotivas elétricas" = "#4FB07D",
   "Carruagens e reboques"                = "#9AA9A0",
   "Vagões de correio e bagagem"          = "#2B3A32",
-  "Carros de passeio"                    = "#CD212A",
-  "Outros veículos motorizados"          = "#E8878C"
+  "Carros de passeio"                    = "#992028",
+  "Outros veículos motorizados"          = "#D98C86"
 )
 
 # ---- Tema ggplot (era theme_app) ----
@@ -173,9 +173,12 @@ mod_navios_ui_transporte <- function(id) {
 
     layout_columns(
       col_widths = c(4, 4, 4), fill = FALSE,
-      value_box("Ano de pico",      textOutput(ns("v_ano")),   theme = "primary"),
-      value_box("Valor no pico",    textOutput(ns("v_pico")),  theme = "primary"),
-      value_box("Média no período", textOutput(ns("v_media")), theme = "primary")
+      value_box("Ano de pico",      textOutput(ns("v_ano")),
+                showcase = icon("calendar")),
+      value_box("Valor no pico",    textOutput(ns("v_pico")),
+                showcase = icon("arrow-trend-up")),
+      value_box("Média no período", textOutput(ns("v_media")),
+                showcase = icon("chart-line"))
     ),
 
     card(
@@ -479,9 +482,6 @@ mod_veiculos_server_transporte <- function(id, veiculos) {
 # =====================================================================
 ui_transporte <- function() {
   pagina("carros", "Transporte", "Navios, trens, carros e outros veículos",
-
-    # única parte do css_app que ainda é usada (rodapé dos cards)
-    tags$style(HTML(".fonte { color: #5C6B62; font-size: 0.85rem; }")),
 
     navset_tab(
       nav_panel("Construção naval",       mod_navios_ui_transporte("navios_transporte")),

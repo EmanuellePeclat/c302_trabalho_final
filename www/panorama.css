@@ -1,0 +1,42 @@
+/* Página Panorama — usado em R/10_panorama.R */
+
+.por-que { color: #5C6B62; font-size: 13px; margin: 0 0 10px 0; }
+
+
+/* ---------- DASHBOARD 2: mesmo visual claro do Dashboard 1 ---------- */
+.d2-top { display: flex; justify-content: space-between; align-items: center;
+          gap: 20px; flex-wrap: wrap; margin-bottom: 14px; }
+.d2-top h3 { margin: 0; font-size: 24px; font-weight: 700; color: #1F2A24; }
+.d2-top p  { margin: 2px 0 0 0; color: #5C6B62; font-size: 13px; }
+.d2-slider { flex: 0 1 470px; min-width: 280px; }
+.d2 .form-group { margin-bottom: 0; }
+.d2 .irs--shiny .irs-bar { background: #D99A1C; border-color: #D99A1C; }
+.d2 .irs--shiny .irs-handle { background: #fff; border: 3px solid #D99A1C; }
+.d2 .irs--shiny .irs-single, .d2 .irs--shiny .irs-from, .d2 .irs--shiny .irs-to { background: #D99A1C; color: #1F2A24; font-weight: 700; }
+
+/* cartões de valor com mini gráfico */
+.d2-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+.kpi { background: #fff; border: 1px solid #D9DDD8; border-radius: 20px; padding: 16px 18px;
+       box-shadow: 0 10px 40px rgba(31, 138, 85, .10); }
+.kpi-top { display: flex; align-items: center; gap: 8px; color: #5C6B62; font-size: 13px; font-weight: 600; }
+.kpi-dot { width: 10px; height: 10px; border-radius: 50%; }
+.kpi-val { font-size: 28px; font-weight: 700; margin: 8px 0 6px; color: #1F2A24; letter-spacing: -.5px; }
+.kpi-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
+.kpi small { display: block; color: #5C6B62; font-size: 12px; margin-top: 4px; }
+.chip { display: inline-block; border-radius: 8px; padding: 2px 8px; font-size: 12px; font-weight: 600; }
+.chip-up   { background: rgba(31, 138, 85,.12); color: #1F8A55; }
+.chip-down { background: rgba(153, 32, 40,.12); color: #992028; }
+@media (max-width: 900px) { .d2-kpis { grid-template-columns: repeat(2, 1fr); } }
+
+/* Budgets: top 3 de cada setor */
+.bud-sec { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px 0;
+           font-weight: 700; font-size: 13px; color: #1F2A24; }
+.bud-sec:first-child { margin-top: 2px; }
+.bud-row { margin-bottom: 11px; }
+.bud-line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
+.bud-name { font-weight: 600; color: #1F2A24; }
+.bud-val  { color: #5C6B62; font-size: 12px; white-space: nowrap; }
+.bud-bar  { height: 8px; border-radius: 99px; background: #E7EAE5; overflow: hidden; margin-top: 5px; }
+.bud-fill { height: 100%; border-radius: 99px; }
+.bud-badge { font-size: 10px; font-weight: 700; margin-left: 6px; padding: 1px 6px;
+             border-radius: 6px; background: rgba(217, 154, 28,.28); color: #7A5300; }

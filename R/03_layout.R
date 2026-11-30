@@ -1,9 +1,7 @@
 # =====================================================================
 # R/03_layout.R — menu, cabeçalho das páginas e o MOLDE da tela
-# (veio do grafico_test.R)
 # =====================================================================
 
-# O "id" PRECISA ser igual ao nome da página (pagina("id", ...))
 menu <- list(
   list(id = "home",        icon = "chart-column", label = "Visão Geral"),
   list(id = "alimentos",   icon = "utensils",     label = "Alimentos"),
@@ -32,7 +30,7 @@ bandeira_it <- function() {
                   tag("rect", list(x = 12, y = 0, width = 12, height = 24, fill = "#FFFFFF")),
                   tag("rect", list(x = 24, y = 0, width = 12, height = 24, fill = "#CE2B37")),
                   tag("rect", list(x = 0.5, y = 0.5, width = 35, height = 23, rx = 2.5, fill = "none",
-                                   stroke = "#CFE2EA", `stroke-width` = 1))))
+                                   stroke = "#D9DDD8", `stroke-width` = 1))))
 }
 
 pagina <- function(id, titulo, subtitulo, ...) {
@@ -47,22 +45,19 @@ pagina <- function(id, titulo, subtitulo, ...) {
 
 
 
-# ---------------------------------------------------------------------
-# MOLDE DA TELA (template): [menu de ícones] [páginas] (+ filtros)
-#   titulo  = nome na aba do navegador
-#   menu    = lista de botões (id, icon, label)
-#   ...     = as páginas, feitas com pagina()
-#   filtros = NULL (sem filtros) ou inputs, que vão para a direita
-# ---------------------------------------------------------------------
 layout_template <- function(titulo, menu, ..., filtros = NULL) {
   fluidPage(
     title = titulo,
     lang  = "pt-BR",
-    theme = bs_theme(version = 5, primary = "#1D5C63"),
+    theme = bs_theme(version = 5, primary = "#1F8A55", success = "#1F8A55",
+                     warning = "#D99A1C", danger = "#992028"),
     tags$head(
       tags$link(rel = "stylesheet",
                 href = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"),
-      tags$style(HTML(css))   # CSS geral (R/04_css.R)
+      # o CSS fica na pasta www/ (o geral primeiro, depois um por página)
+      lapply(c("geral.css", "panorama.css", "alimentos.css", "textil.css",
+               "transporte.css", "integrantes.css"),
+             function(arq) tags$link(rel = "stylesheet", href = arq))
     ),
     div(class = "layout",
         # 1) menu de ícones
@@ -74,13 +69,7 @@ layout_template <- function(titulo, menu, ..., filtros = NULL) {
         # 3) filtros (só se pedir)
         if (!is.null(filtros)) div(class = "filtros", h4("Filtros"), filtros)
     ),
-    # clicou num ícone: marca como ativo e avisa o server
-    tags$script(HTML("
-      $(document).on('click', '.sb-btn', function() {
-        $('.sb-btn').removeClass('active');
-        $(this).addClass('active');
-        Shiny.setInputValue('tab_clicada', $(this).data('tab'), {priority: 'event'});
-      });
-    "))
+    # clicar num ícone troca de página (www/menu.js)
+    tags$script(src = "menu.js")
   )
 }

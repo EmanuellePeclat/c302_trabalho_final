@@ -1,0 +1,236 @@
+/* Visual GERAL do app (todas as páginas) — mexer só combinando com o grupo */
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  background:
+    radial-gradient(circle at 5% 0%,    #DCEBE1 0%, transparent 40%),
+    radial-gradient(circle at 100% 100%, #F3E1DD 0%, transparent 36%),
+    #F4F5F0;
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  color: #1F2A24;
+}
+.container-fluid { padding: 0; }
+
+/* LAYOUT: [menu de ícones] [conteúdo] — lado a lado */
+.layout {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: calc(100vh - 48px);
+  margin: 24px;
+}
+
+/* 1) MENU DE ÍCONES: pílula branca flutuante */
+.sidebar-icons {
+  flex: 0 0 58px;
+  width: 58px;
+  padding: 12px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #D9DDD8;
+  border-radius: 30px;
+  box-shadow: 0 10px 30px rgba(31, 138, 85, .12);
+}
+.sb-btn {
+  width: 42px; height: 42px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  color: #5C6B62 !important;
+  font-size: 16px;
+  text-decoration: none !important;
+  transition: background .2s, color .2s, transform .15s;
+}
+.sb-btn:hover { background: #E3EEE7; transform: scale(1.07); }
+
+/* item ativo: centro branco + anel metade verde, metade vermelho */
+.sb-btn.active {
+  color: #1F8A55 !important;
+  background:
+    radial-gradient(circle closest-side, #fff calc(100% - 3px), transparent calc(100% - 3px)),
+    conic-gradient(from 45deg, #1F8A55 0 50%, #992028 50% 100%);
+  box-shadow: 0 6px 14px rgba(31, 42, 36, .18);
+}
+
+
+/* 3) CARTÃO DE CONTEÚDO */
+.content {
+  flex: 1;
+  min-width: 0;                 /* deixa os gráficos encolherem */
+  height: 100%;
+  box-sizing: border-box;
+  background: #fff;
+  border-radius: 26px;
+  box-shadow: 0 10px 40px rgba(31, 138, 85, .10);
+  padding: 32px 40px;
+  overflow-y: auto;
+}
+.content h2 {
+  margin: 0;
+  font-weight: 700;
+  font-size: 26px;
+  letter-spacing: -.3px;
+}
+.subtitulo { margin: 4px 0 0 0; color: #5C6B62; font-size: 14px; }
+
+/* título com a bandeira da Itália ao lado */
+.titulo-linha { display: flex; align-items: center; gap: 16px; }
+.bandeira-it { flex: 0 0 auto; border-radius: 4px; box-shadow: 0 4px 12px rgba(31, 42, 36, .18); }
+.flag-gap { height: 22px; }
+
+/* ---------- CARDS DOS GRÁFICOS ---------- */
+.card {
+  border: 1px solid #D9DDD8;
+  border-radius: 20px;
+  box-shadow: 0 4px 14px rgba(31, 138, 85, .06);
+  margin-bottom: 20px;
+  overflow: hidden;                       /* gráfico respeita os cantos redondos */
+  transition: box-shadow .2s, transform .2s;
+}
+/* passar o mouse: o card de gráfico ganha mais sombra */
+.card:not(.bslib-value-box):hover {
+  box-shadow: 0 12px 30px rgba(31, 138, 85, .16);
+  transform: translateY(-2px);
+}
+
+/* título do card com um tracinho verde/vermelho na frente */
+.card-header {
+  background: #fff;
+  border-bottom: 1px solid #D9DDD8;
+  font-weight: 600;
+  font-size: 15px;
+  padding: 16px 22px;
+}
+.card-header::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 16px;
+  margin-right: 10px;
+  vertical-align: -2px;
+  border-radius: 2px;
+  background: linear-gradient(#1F8A55 33%, #D9DDD8 33% 66%, #992028 66%);
+}
+.card-body { padding: 14px 18px; }
+
+/* imagem do gráfico com cantos arredondados */
+.shiny-plot-output img { border-radius: 12px; }
+
+/* enquanto o gráfico recalcula (mexeu no filtro): fica clarinho, suave */
+.recalculating { opacity: .45; transition: opacity .3s; }
+
+.card-body .shiny-text-output { color: #5C6B62; font-size: 12px; margin-top: 6px; }
+
+/* ---------- CARDS DE NÚMEROS (value_box): iguais em todas as páginas ---------- */
+.content .bslib-value-box {
+  background: #fff !important;
+  color: #1F2A24 !important;
+  border: 1px solid #D9DDD8 !important;
+  border-radius: 20px;
+  box-shadow: 0 10px 40px rgba(31, 138, 85, .10);
+  transition: transform .15s;
+}
+.content .bslib-value-box { min-height: 124px; }   /* mesma altura em todas as páginas */
+.content .bslib-value-box:hover { transform: translateY(-3px); }
+
+/* ícone do lado esquerdo do texto (igual nos cards estreitos e largos) */
+.content .bslib-value-box .value-box-grid {
+  display: flex !important; flex-direction: row; align-items: center;
+}
+.content .bslib-value-box .value-box-showcase {
+  flex: 0 0 auto; width: auto; justify-content: center !important; align-items: center !important;
+  padding: 0 0 0 18px;
+}
+.content .bslib-value-box .value-box-showcase i {
+  margin: 0 !important;
+  font-size: 28px !important;
+  color: #1F8A55 !important;
+  background: none !important;                      /* tira o degradê azul */
+  -webkit-text-fill-color: currentColor !important;
+}
+/* theme = "danger" (queda): só o ícone fica vermelho */
+.content .bslib-value-box[class*="bg-danger"] .value-box-showcase i { color: #992028 !important; }
+
+/* título pequeno, número em destaque, detalhe embaixo */
+.content .bslib-value-box .value-box-area {
+  justify-content: center; align-items: flex-start !important; flex: 1; min-width: 0;
+  margin: 0 !important; text-align: left; padding: 16px 14px !important;
+}
+.content .bslib-value-box .value-box-title {
+  margin: 0; color: #5C6B62; font-size: 13px !important; font-weight: 600;
+}
+.content .bslib-value-box .value-box-value {
+  margin: 6px 0 2px 0; color: #1F2A24;
+  font-size: 1.75rem !important; font-weight: 700; letter-spacing: -.5px; line-height: 1.2;
+}
+.content .bslib-value-box .shiny-text-output:not(.value-box-value):not(.value-box-title) {
+  margin: 0; color: #5C6B62; font-size: 12px; overflow-wrap: anywhere;
+}
+.content .bslib-value-box .value-box-title.shiny-text-output { margin: 0; font-size: 13px !important; }
+
+
+
+/* ---------- MENUS DAS PÁGINAS (navset_tab) — o mesmo em todas ---------- */
+.content .nav-tabs { border: 0; gap: 8px; margin: -6px 0 22px 0; }
+.content .nav-tabs .nav-link {
+  margin: 0; padding: 8px 18px; border-radius: 999px;
+  border: 1px solid #D9DDD8; background: #fff; color: #5C6B62;
+  font-size: 13px; font-weight: 600; transition: background .2s, color .2s;
+}
+.content .nav-tabs .nav-link:hover { background: #E3EEE7; color: #1F2A24; }
+.content .nav-tabs .nav-link.active {
+  background: #14603B; border-color: #14603B; color: #fff;
+  box-shadow: 0 6px 14px rgba(31, 42, 36, .18);
+}
+.content .nav-tabs .nav-link:focus-visible { outline: 2px solid #D99A1C; outline-offset: 2px; }
+
+/* tabela da página Análise */
+.content table { width: 100%; font-size: 14px; }
+.content th { color: #5C6B62; text-transform: uppercase; font-size: 12px; }
+
+/* tela média (ex.: painel Viewer do RStudio): layout mais compacto */
+@media (max-width: 1100px) {
+  .layout { margin: 12px; gap: 10px; height: calc(100vh - 24px); }
+  .content { padding: 24px; }
+}
+
+/* só no celular (bem estreito): um embaixo do outro */
+@media (max-width: 600px) {
+  .layout { flex-direction: column; height: auto; }
+  .sidebar-icons { flex-direction: row; width: auto; padding: 0 12px; }
+  .content { width: 100%; height: auto; }
+}
+ 
+.filtros { flex: 0 0 230px; align-self: stretch; box-sizing: border-box;
+           background: #fff; border-radius: 26px; padding: 28px 22px;
+           box-shadow: 0 10px 40px rgba(31, 42, 36, .08); overflow-y: auto; }
+.filtros h4 { margin: 0 0 18px 0; font-size: 15px; font-weight: 700; }
+
+/* ---------- TABELAS ---------- */
+.content table.dataTable thead th {
+  background: #F4F5F0; border-bottom: 2px solid #1F8A55 !important; white-space: nowrap;
+}
+.content table.dataTable tbody tr:hover > * {
+  box-shadow: inset 0 0 0 9999px rgba(31, 138, 85, .07) !important;
+}
+.content .dt-buttons .dt-button, .content .dt-buttons .btn {
+  border-radius: 999px; border: 1px solid #D9DDD8; background: #fff; color: #1F2A24;
+  font-size: 13px; font-weight: 600; padding: 6px 16px;
+}
+.content .dt-buttons .dt-button:hover, .content .dt-buttons .btn:hover { background: #E3EEE7; }
+
+/* botões de baixar arquivo */
+.content .shiny-download-link {
+  align-self: flex-start; border-radius: 999px; border: 1px solid #D9DDD8;
+  font-size: 13px; font-weight: 600; padding: 6px 16px;
+}
+
+/* ---------- FILTROS (barra lateral das páginas) ---------- */
+.content .bslib-sidebar-layout {
+  border: 1px solid #D9DDD8 !important; border-radius: 20px;
+}
+.content .bslib-sidebar-layout > .sidebar { background-color: #F4F5F0; }
+.content .bslib-sidebar-layout .control-label { font-weight: 600; font-size: 13px; }

@@ -3,7 +3,8 @@
 # (veio do grafico_test.R)
 # =====================================================================
 
-#  verde-sálvia #1D5C63   terracota #F7B538   creme #E3EFF4   bege #CFE2EA   grafite #0F3A40
+#  Paleta italiana:  verde #1F8A55   dourado #D99A1C   vinho #992028
+#  fundo #F4F5F0   grade #D9DDD8   grafite #1F2A24   cinza #5C6B62
 
 # ---------------------------------------------------------------------
 # TEMA DOS GRÁFICOS
@@ -13,13 +14,13 @@
 # ---------------------------------------------------------------------
 tema_mix <- theme_minimal(base_size = 14) +
   theme(
-    text               = element_text(color = "#0F3A40"),
-    axis.text          = element_text(color = "#5F8087", size = 11),
-    axis.title         = element_text(color = "#5F8087", size = 12),
+    text               = element_text(color = "#1F2A24"),
+    axis.text          = element_text(color = "#5C6B62", size = 11),
+    axis.title         = element_text(color = "#5C6B62", size = 12),
     panel.grid.minor   = element_blank(),                       # tira a grade fininha
-    panel.grid.major   = element_line(color = "#CFE2EA"),       # grade cor menta
+    panel.grid.major   = element_line(color = "#D9DDD8"),       # grade cinza claro
     strip.text         = element_text(face = "bold", size = 13, # títulos dos painéis
-                                      hjust = 0, color = "#0F3A40"),
+                                      hjust = 0, color = "#1F2A24"),
     legend.position    = "bottom",
     legend.title       = element_blank(),
     legend.text        = element_text(size = 12),
@@ -30,6 +31,6 @@ tema_mix <- theme_minimal(base_size = 14) +
 # Números curtos nos eixos: 10000 -> 10K, 2000000 -> 2M
 numero_curto <- function(x) curto(x)      # 10.000 -> "10 mil", 2.000.000 -> "2 mi"
 
-cores <- c("Alimentos"  = "#1D5C63",   # verde-sálvia
-           "Têxteis"    = "#F7B538",   # vermelho-terracota
-           "Transporte" = "#4FA6B0")   # cinza-pedra
+cores <- c("Alimentos"  = "#1F8A55",   # verde
+           "Têxteis"    = "#D99A1C",   # dourado
+           "Transporte" = "#992028")   # vinho
