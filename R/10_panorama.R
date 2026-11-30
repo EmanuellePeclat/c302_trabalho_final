@@ -72,6 +72,25 @@ parceiros <- calcular_correlacao() |>
 # Cada gráfico é uma FUNÇÃO. Teste no console, ex.: grafico_rosca(1950)
 
 # ---------------------------------------------------------------------
+# VISUAL COMUM dos gráficos interativos (plotly)
+# ---------------------------------------------------------------------
+estilo_panorama <- function(p) {
+  p |>
+    layout(font = list(family = "Inter, Segoe UI, sans-serif", color = "#1F2A24", size = 12),
+           paper_bgcolor = "rgba(0,0,0,0)", plot_bgcolor = "rgba(0,0,0,0)",
+           separators = ",.",
+           hoverlabel = list(bgcolor = "#FFFFFF", bordercolor = "#D9DDD8", align = "left",
+                             font = list(color = "#1F2A24"))) |>
+    config(displayModeBar = FALSE)
+}
+
+# cor com transparência, no formato que o plotly entende
+transparente <- function(cor, alfa) {
+  v <- grDevices::col2rgb(cor)
+  unname(sprintf("rgba(%d,%d,%d,%.2f)", v[1, ], v[2, ], v[3, ], alfa))
+}
+
+# ---------------------------------------------------------------------
 # STREAMGRAPH: produção de cada setor ao longo do tempo
 # ---------------------------------------------------------------------
 # Largura da faixa = produção do setor naquele ano (toneladas aprox.).
@@ -81,7 +100,7 @@ grafico_stream <- function(setores_sel, anos, ano_sel, modo = "ton") {
   d <- volume_setor |>
     filter(setor %in% setores_sel, Year >= anos[1], Year <= anos[2])
   validate(need(nrow(d) > 5, "Período curto demais para o streamgraph."))
-  
+
   # suaviza (média de 5 anos) e interpola em passos de 1/4 de ano, para curvas macias
   suav <- d |>
     group_by(setor) |>
@@ -95,11 +114,11 @@ grafico_stream <- function(setores_sel, anos, ano_sel, modo = "ton") {
     }) |>
     ungroup()
   validate(need(nrow(suav) > 0, "Poucos dados neste período."))
-  
+
   # setores que não existem em certos anos ficam com largura zero
   grade <- seq(min(suav$Year), max(suav$Year), by = 0.25)
   suav <- suav |> complete(setor, Year = grade, fill = list(t = 0))
-  
+
   # ordem de empilhamento: o maior setor fica no meio do rio
   ordem <- c("Transporte", "Alimentos", "Têxteis")
   ordem <- ordem[ordem %in% unique(suav$setor)]
@@ -114,56 +133,53 @@ grafico_stream <- function(setores_sel, anos, ano_sel, modo = "ton") {
            ymax = if (modo == "pct") topo else topo - tot2 / 2,
            ymin = ymax - larg) |>
     ungroup()
-  
-  # rótulos dentro das faixas, no ano em que cada setor é mais largo
-  esp <- max(suav$ymax) - min(suav$ymin)
-  x_ini <- min(suav$Year); x_fim <- max(suav$Year); esp_x <- x_fim - x_ini
-  rot <- suav |>
-    filter(Year > x_ini + 0.12 * esp_x, Year < x_fim - 0.12 * esp_x) |>   # longe das bordas, para o nome caber
-    group_by(setor) |>
-    slice_max(larg, n = 1, with_ties = FALSE) |>
-    ungroup() |>
-    filter(larg > 0.045 * esp) |>
-    mutate(y = (ymin + ymax) / 2,
-           cor_txt = ifelse(setor == "Têxteis", "#1F2A24", "#FFFFFF"))
-  
-  topo_y <- max(suav$ymax)
-  p <- ggplot(suav, aes(Year)) +
-    geom_ribbon(aes(ymin = ymin, ymax = ymax, fill = setor), color = "white", linewidth = 0.35) +
-    geom_vline(xintercept = ano_sel, color = "#1F2A24", linewidth = 0.6) +
-    geom_label(data = tibble(x = ano_sel, y = topo_y), aes(x, y, label = ano_sel),
-               inherit.aes = FALSE, vjust = -0.2, size = 3.4, fontface = "bold",
-               color = "white", fill = "#1F2A24", label.size = 0, label.r = unit(3, "pt")) +
-    geom_text(data = rot, aes(Year, y, label = setor, color = cor_txt),
-              fontface = "bold", size = 3.8, inherit.aes = FALSE) +
-    scale_fill_manual(values = cores, guide = "none") +
-    scale_color_identity() +
-    scale_x_continuous(breaks = seq(1860, 1990, 20), expand = expansion(mult = c(0.01, 0.03))) +
-    scale_y_continuous(expand = expansion(mult = c(0.04, 0.14))) +
-    theme_void() +
-    theme(axis.text.x = element_text(size = 10, color = "#5C6B62", margin = margin(t = 4)),
-          plot.margin = margin(6, 10, 6, 10))
-  
-  # barra de escala (só no modo toneladas): quanto vale uma certa espessura
-  if (modo == "ton") {
-    b <- unidade_bonita(max(suav$tot2), alvo = 4)
-    x0 <- min(suav$Year) + 0.012 * diff(range(suav$Year))
-    p <- p +
-      annotate("segment", x = x0, xend = x0, y = -b / 2, yend = b / 2,
-               color = "#1F2A24", linewidth = 0.9) +
-      annotate("text", x = x0, y = b / 2, label = paste0(curto(b), " t"),
-               hjust = -0.15, vjust = -0.3, size = 3.3, color = "#1F2A24")
-  }
-  p
-}
 
-# texto embaixo do streamgraph
-legenda_stream <- function(modo) {
-  if (modo == "pct") {
-    "Largura de cada faixa = parte do setor no total do ano  ·  linha vertical = ano do slider acima"
-  } else {
-    "Largura de cada faixa = produção do setor no ano (toneladas aproximadas, suavizada em 5 anos)  ·  linha vertical = ano do slider  ·  transporte = só tonelagem dos navios"
+  # o que aparece ao passar o mouse: o valor REAL de cada ano (sem suavizar)
+  real <- d |>
+    group_by(Year) |>
+    mutate(parte = t / sum(t)) |>
+    ungroup()
+
+  p <- plot_ly(source = "pan_stream")
+  for (st in ordem) {
+    faixa <- suav |> filter(setor == st)
+    p <- add_trace(p, type = "scatter", mode = "lines",
+                   x = c(faixa$Year, rev(faixa$Year)), y = c(faixa$ymax, rev(faixa$ymin)),
+                   fill = "toself", fillcolor = cores[[st]],
+                   line = list(color = "#FFFFFF", width = 0.6),
+                   name = st, legendgroup = st, hoverinfo = "skip")
   }
+  # linhas invisíveis no meio de cada faixa: servem para o mouse e o clique
+  for (st in rev(ordem)) {
+    pontos <- suav |>
+      filter(setor == st, Year == round(Year)) |>
+      inner_join(filter(real, setor == st) |> select(Year, valor = t, parte), by = "Year") |>
+      mutate(meio = (ymin + ymax) / 2,
+             texto = paste0(st, ": <b>", curto(valor), " t</b> (",
+                            fmt_num(parte * 100, 1), "%)"))
+    p <- add_trace(p, data = pontos, type = "scatter", mode = "markers",
+                   x = ~Year, y = ~meio, text = ~texto,
+                   marker = list(color = cores[[st]], size = 0.1),
+                   name = st, legendgroup = st, showlegend = FALSE,
+                   hovertemplate = "%{text}<extra></extra>", inherit = FALSE)
+  }
+
+  p |>
+    layout(
+      hovermode = "x unified",
+      xaxis = list(title = "", dtick = 20, tick0 = 1860, showgrid = FALSE, zeroline = FALSE,
+                   hoverformat = "d"),
+      yaxis = list(visible = FALSE),
+      shapes = list(list(type = "line", x0 = ano_sel, x1 = ano_sel, y0 = 0, y1 = 1,
+                         yref = "paper", line = list(color = "#1F2A24", width = 1.5))),
+      annotations = list(list(x = ano_sel, y = 1, yref = "paper", yanchor = "bottom",
+                              text = paste0("<b>", ano_sel, "</b>"), showarrow = FALSE,
+                              font = list(color = "#FFFFFF"), bgcolor = "#1F2A24", borderpad = 3)),
+      legend = list(orientation = "h", x = 0.5, xanchor = "center", y = -0.12),
+      margin = list(l = 10, r = 10, t = 30, b = 10)
+    ) |>
+    estilo_panorama() |>
+    event_register("plotly_click")
 }
 
 # ---------------------------------------------------------------------
@@ -172,29 +188,39 @@ legenda_stream <- function(modo) {
 # Anel de fora = acumulado até o ano escolhido.
 # Anel de dentro (mais claro) = acumulado até 10 anos antes.
 grafico_rosca <- function(ano) {
-  agora <- volume_acum_ate(ano) |> mutate(anel = "agora", x = 3)
+  niveis <- c("Alimentos", "Têxteis", "Transporte")
+  preparar <- function(a) {
+    volume_acum_ate(a) |>
+      arrange(match(setor, niveis)) |>
+      mutate(valor = paste0(curto(t), " t"),
+             cor_txt = ifelse(setor == "Têxteis", "#1F2A24", "#FFFFFF"))
+  }
+  agora <- preparar(ano)
   validate(need(nrow(agora) > 0, "Ainda sem dados neste período."))
-  antes <- volume_acum_ate(ano - 10) |> mutate(anel = "antes", x = 2)
-  d <- bind_rows(antes, agora) |>
-    mutate(setor = factor(setor, c("Alimentos", "Têxteis", "Transporte")),
-           cor_txt = ifelse(setor == "Têxteis", "#1F2A24", "#FFFFFF"),
-           alfa = ifelse(anel == "antes", 0.55, 1),
-           rot = ifelse(pct >= 0.06, scales::percent(pct, accuracy = 1), ""))
-  ggplot(d, aes(x = x, y = t, fill = setor, group = interaction(setor, anel))) +
-    geom_col(aes(alpha = alfa), width = 0.95, color = "white", linewidth = 1.2) +
-    geom_text(aes(label = rot, color = cor_txt, size = anel), position = position_stack(vjust = 0.5),
-              fontface = "bold") +
-    annotate("text", x = 0.4, y = 0,
-             label = paste0("1861 - ", ano, "\n", curto(sum(agora$t)), " t"),
-             size = 5.6, fontface = "bold", color = "#1F2A24", lineheight = 1) +
-    coord_polar(theta = "y") +
-    scale_x_continuous(limits = c(0.4, 3.6)) +
-    scale_fill_manual(values = cores) +
-    scale_alpha_identity() + scale_color_identity() +
-    scale_size_manual(values = c(antes = 3.2, agora = 4.4), guide = "none") +
-    theme_void(base_size = 14) +
-    theme(legend.position = "bottom", legend.title = element_blank(),
-          legend.text = element_text(size = 12, color = "#1F2A24"))
+  antes <- preparar(ano - 10)
+
+  anel <- function(p, d, ate, furo, faixa, opacidade) {
+    add_trace(p, type = "pie", labels = d$setor, values = d$t, text = d$valor,
+              hole = furo, domain = list(x = faixa, y = faixa), opacity = opacidade,
+              sort = FALSE, direction = "clockwise",
+              marker = list(colors = unname(cores[d$setor]), line = list(color = "#FFFFFF", width = 2)),
+              textinfo = "percent", texttemplate = "%{percent:.0%}", textposition = "inside",
+              insidetextfont = list(color = d$cor_txt),
+              hovertemplate = paste0("<b>%{label}</b><br>%{text} (%{percent})<br>de 1861 a ", ate,
+                                     "<extra></extra>"))
+  }
+
+  plot_ly() |>
+    anel(agora, ano, 0.70, c(0, 1), 1) |>
+    anel(antes, ano - 10, 0.66, c(0.17, 0.83), 0.6) |>
+    layout(
+      annotations = list(list(x = 0.5, y = 0.5, xref = "paper", yref = "paper", showarrow = FALSE,
+                              text = paste0("<b>1861–", ano, "<br>", curto(sum(agora$t)), " t</b>"),
+                              font = list(size = 15))),
+      legend = list(orientation = "h", x = 0.5, xanchor = "center", y = -0.08),
+      margin = list(l = 10, r = 10, t = 10, b = 10)
+    ) |>
+    estilo_panorama()
 }
 
 # texto embaixo da rosca
@@ -212,14 +238,29 @@ legenda_rosca <- function(ano) {
 # ---------------------------------------------------------------------
 # Cada barra vai do primeiro ao último ano com dado daquele produto.
 grafico_linha_tempo <- function() {
-  ggplot(resumo_produtos, aes(y = reorder(nome_pt(produto), -inicio), color = setor)) +
-    geom_segment(aes(x = inicio, xend = fim, yend = nome_pt(produto)),
-                 linewidth = 4, lineend = "round") +  # pontas arredondadas
-    scale_color_manual(values = cores) +
-    labs(x = NULL, y = NULL) +
-    tema_mix +
-    theme(panel.grid.major.y = element_blank(),     # sem linhas horizontais
-          axis.text.y = element_text(size = 10))
+  d <- resumo_produtos |>
+    mutate(nome = nome_pt(produto),
+           texto = paste0("<b>", nome, "</b><br>", setor, "<br>de ", inicio, " a ", fim,
+                          " (", fim - inicio + 1, " anos)")) |>
+    arrange(desc(inicio))
+
+  p <- plot_ly()
+  for (st in todos_setores) {
+    s <- d |> filter(setor == st)
+    p <- add_trace(p, type = "bar", orientation = "h", y = s$nome, x = s$fim - s$inicio,
+                   base = s$inicio, name = st, marker = list(color = cores[[st]]),
+                   text = s$texto, textposition = "none",
+                   hovertemplate = "%{text}<extra></extra>")
+  }
+  p |>
+    layout(
+      barmode = "overlay", bargap = 0.35,
+      xaxis = list(title = "", range = c(1856, 1990), dtick = 20, tick0 = 1860, gridcolor = "#D9DDD8"),
+      yaxis = list(title = "", categoryorder = "array", categoryarray = d$nome),
+      legend = list(orientation = "h", x = 0.5, xanchor = "center", y = -0.08),
+      margin = list(l = 10, r = 10, t = 10, b = 10)
+    ) |>
+    estilo_panorama()
 }
 
 # ---------------------------------------------------------------------
@@ -283,66 +324,33 @@ fluxo_ano <- function(ano) {
     arrange(setor, outros, desc(t))
 }
 
-# diagrama de fluxo (Sankey) feito à mão com ggplot
+# diagrama de fluxo (Sankey): dá para passar o mouse e arrastar os blocos
 grafico_sankey <- function(fl) {
-  tot  <- sum(fl$t)
-  nR   <- nrow(fl)
-  gapR <- 0.03 * tot
-  H    <- tot + gapR * (nR - 1)
-  
-  # nós da direita (produtos), de cima para baixo
-  R <- fl |>
-    mutate(h = t, hi = H - (cumsum(h) - h) - gapR * (row_number() - 1), lo = hi - h)
-  
-  # nós da esquerda (setores), mesma altura total
-  L <- fl |> group_by(setor) |> summarise(h = sum(t), .groups = "drop")
-  gapL <- if (nrow(L) > 1) (H - tot) / (nrow(L) - 1) else 0
-  L <- L |> mutate(hi = H - (cumsum(h) - h) - gapL * (row_number() - 1), lo = hi - h)
-  
-  # fitas: segmento na esquerda (dentro do setor) -> nó da direita
-  fitas <- R |>
-    group_by(setor) |>
-    mutate(off = cumsum(h) - h) |>
-    ungroup() |>
-    left_join(select(L, setor, Lhi = hi), by = "setor") |>
-    mutate(l_hi = Lhi - off, l_lo = l_hi - h, r_hi = hi, r_lo = lo, id = row_number())
-  
-  tt  <- seq(0, 1, length.out = 40)
-  suave <- (1 - cos(pi * tt)) / 2
-  poli <- fitas |>
-    rowwise() |>
-    reframe(setor = setor, id = id,
-            x = c(tt, rev(tt)),
-            y = c(l_hi + (r_hi - l_hi) * suave, rev(l_lo + (r_lo - l_lo) * suave))) |>
-    ungroup()
-  
-  # "partículas" brancas dentro das fitas (posições fixas, não tremem ao mudar o ano)
-  set.seed(7)
-  part <- fitas |>
-    rowwise() |>
-    reframe(setor = setor,
-            t_ = runif(max(2, round(h / tot * 90))),
-            u_ = runif(max(2, round(h / tot * 90))),
-            l_hi = l_hi, l_lo = l_lo, r_hi = r_hi, r_lo = r_lo) |>
-    mutate(s_ = (1 - cos(pi * t_)) / 2,
-           top = l_hi + (r_hi - l_hi) * s_, bot = l_lo + (r_lo - l_lo) * s_,
-           x = t_, y = bot + u_ * (top - bot))
-  
-  ggplot() +
-    geom_polygon(data = poli, aes(x, y, group = id, fill = setor), alpha = 0.42) +
-    geom_point(data = part, aes(x, y), color = "white", alpha = 0.75, size = 0.55) +
-    geom_rect(data = L, aes(xmin = -0.025, xmax = 0, ymin = lo, ymax = hi, fill = setor)) +
-    geom_rect(data = R, aes(xmin = 1, xmax = 1.025, ymin = lo, ymax = hi, fill = setor)) +
-    geom_text(data = L, aes(x = -0.04, y = (lo + hi) / 2,
-                            label = paste0(setor, "\n", curto(h), " t")),
-              hjust = 1, color = "#1F2A24", size = 4, fontface = "bold", lineheight = 0.95) +
-    geom_text(data = R, aes(x = 1.04, y = (lo + hi) / 2,
-                            label = paste0(rotulo, "   ", curto(t), " t")),
-              hjust = 0, color = "#5C6B62", size = 3.5) +
-    scale_fill_manual(values = cores) +
-    scale_x_continuous(limits = c(-0.42, 1.68)) +
-    theme_void() +
-    theme(legend.position = "none", plot.margin = margin(4, 4, 4, 4))
+  validate(need(nrow(fl) > 0, "Sem dados neste ano."))
+  setores <- as.character(unique(fl$setor))
+  tot_setor <- vapply(setores, function(s) sum(fl$t[fl$setor == s]), numeric(1))
+  de <- as.character(fl$setor)
+
+  # nós: primeiro os setores (esquerda), depois os produtos (direita)
+  rotulos <- c(paste0(setores, " · ", curto(tot_setor), " t"),
+               paste0(fl$rotulo, " · ", curto(fl$t), " t"))
+  cor_nos <- unname(cores[c(setores, de)])
+
+  plot_ly(
+    type = "sankey", arrangement = "snap",
+    node = list(label = rotulos, color = cor_nos, pad = 14, thickness = 14,
+                line = list(width = 0), customdata = rotulos,
+                hovertemplate = "%{customdata}<extra></extra>"),
+    link = list(source = match(de, setores) - 1,
+                target = length(setores) + seq_len(nrow(fl)) - 1,
+                value = fl$t,
+                color = transparente(cores[de], 0.4),
+                customdata = paste0(de, " → ", fl$rotulo, "<br><b>", curto(fl$t), " t</b> (",
+                                    fmt_num(fl$t / tot_setor[de] * 100, 1), "% do setor)"),
+                hovertemplate = "%{customdata}<extra></extra>")
+  ) |>
+    layout(margin = list(l = 10, r = 10, t = 10, b = 10)) |>
+    estilo_panorama()
 }
 
 # ---------------------------------------------------------------------
@@ -371,17 +379,37 @@ top_produtos <- function(ano) {
 grafico_indice <- function(ano) {
   ic  <- indice_setores
   fim <- ic |> group_by(setor) |> slice_max(Year, n = 1, with_ties = FALSE) |> ungroup()
-  ggplot(ic, aes(Year, indice, color = setor)) +
-    geom_hline(yintercept = 100, linetype = "dashed", color = "#A9B5AD") +
-    geom_vline(xintercept = ano, linetype = "dotted", color = "#1F2A24", linewidth = 0.7) +
-    geom_line(linewidth = 1.3) +
-    geom_text(data = fim, aes(label = paste0("×", fmt_num(indice / 100, 1))),
-              hjust = -0.2, fontface = "bold", size = 4.4, show.legend = FALSE) +
-    scale_y_log10(labels = numero_curto) +
-    scale_x_continuous(expand = expansion(mult = c(0.02, 0.10))) +
-    scale_color_manual(values = cores) +
-    labs(x = NULL, y = "Índice (base 100, escala log)") +
-    tema_mix
+
+  p <- plot_ly(source = "pan_indice")
+  for (st in todos_setores) {
+    s <- ic |> filter(setor == st)
+    p <- add_trace(p, data = s, type = "scatter", mode = "lines", x = ~Year, y = ~indice,
+                   name = st, line = list(color = cores[[st]], width = 2.5),
+                   hovertemplate = "%{y:,.0f}", inherit = FALSE)
+  }
+  linha <- function(...) list(type = "line", line = list(...))
+  marcas <- c(50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000)
+  p |>
+    layout(
+      hovermode = "x unified",
+      xaxis = list(title = "", showgrid = FALSE, hoverformat = "d", range = c(1857, 1996)),
+      yaxis = list(title = "Índice (base 100, escala log)", type = "log", gridcolor = "#D9DDD8",
+                   tickvals = marcas, ticktext = unname(curto(marcas))),
+      shapes = list(
+        c(linha(color = "#A9B5AD", dash = "dash"), list(x0 = 0, x1 = 1, xref = "paper", y0 = 100, y1 = 100)),
+        c(linha(color = "#1F2A24", dash = "dot"), list(x0 = ano, x1 = ano, y0 = 0, y1 = 1, yref = "paper"))
+      ),
+      # "×N" no fim de cada linha (no eixo log, a posição também é em log)
+      annotations = lapply(seq_len(nrow(fim)), function(i) {
+        list(x = fim$Year[i], y = log10(fim$indice[i]), xanchor = "left", showarrow = FALSE,
+             text = paste0("<b>×", fmt_num(fim$indice[i] / 100, 1), "</b>"),
+             font = list(color = cores[[fim$setor[i]]], size = 13))
+      }),
+      legend = list(orientation = "h", x = 0.5, xanchor = "center", y = -0.12),
+      margin = list(l = 10, r = 10, t = 10, b = 10)
+    ) |>
+    estilo_panorama() |>
+    event_register("plotly_click")
 }
 
 # frase embaixo do gráfico
@@ -487,7 +515,7 @@ html_top3 <- function(tp) {
 # =====================================================================
 # PARTE 5 — TELA (UI): onde cada gráfico aparece
 # =====================================================================
-# plotOutput("xxx") = espaço para o gráfico que o server manda em output$xxx
+# plotlyOutput("xxx") = espaço para o gráfico que o server manda em output$xxx
 
 # ---------------------------------------------------------------------
 # Página Panorama: o menu com os 2 dashboards + o Dashboard 1
@@ -502,16 +530,16 @@ ui_panorama <- function() {
                             card(card_header("Produção de cada setor ao longo do tempo (streamgraph)"),
                                  radioButtons("stream_modo", NULL, inline = TRUE, selected = "ton",
                                               choices = c("Toneladas" = "ton", "Participação de cada setor (%)" = "pct")),
-                                 plotOutput("stream_home", height = "400px"),
-                                 textOutput("leg_stream"),
+                                 plotlyOutput("stream_home", height = "400px"),
                                  sliderInput("ano_home", NULL, min = 1871, max = 1985, value = 1950,
-                                             step = 1, sep = "", width = "100%")),
+                                             step = 1, sep = "", width = "100%",
+                                             animate = animationOptions(interval = 1500))),
                             card(card_header("Quanto cada setor já produziu (acumulado)"),
-                                 plotOutput("pizza_home", height = "400px"),
+                                 plotlyOutput("pizza_home", height = "400px"),
                                  textOutput("leg_pizza"))
                           ),
                           card(card_header("Desde quando cada produto é registrado?"),
-                               plotOutput("grafico_linha_tempo", height = "440px")),
+                               plotlyOutput("grafico_linha_tempo", height = "520px")),
                           card(fill = FALSE,
                                card_header("Tabela dos produtos"),
                                p(class = "por-que", "Crescimento = último ano ÷ primeiro ano. Correlação perto de 1: os dois produtos sobem e descem juntos; perto de 0: pouca relação."),
@@ -534,23 +562,23 @@ ui_dash2 <- function() {
               p("Indústria italiana · por setor e produto · arraste o ano")),
           div(class = "d2-slider",
               sliderInput("ano_d2", NULL, min = 1862, max = 1985, value = 1950, step = 1,
-                          sep = "", width = "100%"))),
+                          sep = "", width = "100%", animate = animationOptions(interval = 1500)))),
       # ---- cartões: total + 3 setores ----
       uiOutput("d2_kpis"),
       # ---- fluxo (Sankey) + top 3 de cada setor ----
       layout_columns(
         col_widths = c(8, 4),
         card(card_header("Para onde foi a produção"),
-             por_que("De onde veio a produção no ano escolhido. Cada setor se divide nos seus produtos principais; quanto mais larga a faixa, mais foi produzido."),
-             plotOutput("d2_sankey", height = "430px")),
+             por_que("De onde veio a produção no ano escolhido. Cada setor se divide nos seus produtos principais; quanto mais larga a faixa, mais foi produzido. Passe o mouse para ver os valores; dá para arrastar os blocos."),
+             plotlyOutput("d2_sankey", height = "430px")),
         card(card_header("Top 3 de cada setor"),
              por_que("Os 3 produtos que mais produziram em cada setor. A barra mostra quanto falta para o recorde do próprio produto."),
              uiOutput("d2_top"))
       ),
       # ---- perguntas ----
       card(card_header("1. Que setor cresceu mais rápido?"),
-           por_que("Todos os setores começam em 100, para poder comparar. Quanto mais alta a linha, mais o setor cresceu. A linha pontilhada é o ano escolhido."),
-           plotOutput("d2_crescimento", height = "360px"),
+           por_que("Todos os setores começam em 100, para poder comparar. Quanto mais alta a linha, mais o setor cresceu. A linha pontilhada é o ano escolhido. Passe o mouse para ver os valores e clique para mudar o ano."),
+           plotlyOutput("d2_crescimento", height = "380px"),
            textOutput("d2_crescimento_txt"))
   )
 }
@@ -563,28 +591,39 @@ ui_dash2 <- function() {
 # bindCache(...) = guarda o gráfico pronto; se o ano repetir, não desenha de novo.
 server_panorama <- function(input, output, session) {
 
+  # ---- clicar num gráfico muda o ano do slider ----
+  ano_no_clique <- function(origem, slider, minimo) {
+    observeEvent(suppressWarnings(event_data("plotly_click", source = origem)), {
+      clique <- event_data("plotly_click", source = origem)
+      ano <- round(as.numeric(clique$x[1]))
+      updateSliderInput(session, slider, value = min(max(ano, minimo), periodo_total[2]))
+    })
+  }
+  ano_no_clique("pan_stream", "ano_home", 1871)
+  ano_no_clique("pan_indice", "ano_d2",   1862)
+
   # ---- Dashboard 1 (usa o slider input$ano_home) ----
   output$d1_kpis             <- renderUI(montar_kpis(input$ano_home))
 
-  output$stream_home         <- renderPlot(bg = "transparent",
-                                  grafico_stream(todos_setores, periodo_total, input$ano_home, input$stream_modo)
-                                ) |> bindCache(input$ano_home, input$stream_modo)
-  output$leg_stream          <- renderText(legenda_stream(input$stream_modo))
+  output$stream_home         <- renderPlotly(
+    grafico_stream(todos_setores, periodo_total, input$ano_home, input$stream_modo))
 
-  output$pizza_home          <- renderPlot(bg = "transparent", grafico_rosca(input$ano_home)) |> bindCache(input$ano_home)
+  output$pizza_home          <- renderPlotly(grafico_rosca(input$ano_home)) |> bindCache(input$ano_home)
   output$leg_pizza           <- renderText(legenda_rosca(input$ano_home))
 
-  output$grafico_linha_tempo <- renderPlot(grafico_linha_tempo()) |> bindCache("v1")
+  output$grafico_linha_tempo <- renderPlotly(grafico_linha_tempo()) |> bindCache("v1")
   # server = FALSE: o botão "Baixar CSV" leva todas as linhas
   output$tab_produtos        <- renderDT(tabela_produtos(), server = FALSE)
 
   # ---- Dashboard 2 (usa o slider input$ano_d2) ----
   output$d2_kpis             <- renderUI(montar_kpis(input$ano_d2))
 
-  output$d2_sankey           <- renderPlot(bg = "transparent", grafico_sankey(fluxo_ano(input$ano_d2))) |> bindCache(input$ano_d2)
+  output$d2_sankey           <- renderPlotly(grafico_sankey(fluxo_ano(input$ano_d2))) |> bindCache(input$ano_d2)
   output$d2_top              <- renderUI(html_top3(top_produtos(input$ano_d2)))
 
-  output$d2_crescimento      <- renderPlot(bg = "transparent", grafico_indice(input$ano_d2)) |> bindCache(input$ano_d2)
+  output$d2_crescimento      <- renderPlotly(grafico_indice(input$ano_d2))
   output$d2_crescimento_txt  <- renderText(texto_indice())
+  # desenha o gráfico mesmo com a aba fechada, para o clique já estar registrado
+  outputOptions(output, "d2_crescimento", suspendWhenHidden = FALSE)
 
 }

@@ -1,38 +1,11 @@
 # =====================================================================
 # PÁGINA TRANSPORTE
 # =====================================================================
-# Responsável: emanuelly
-# =====================================================================
-
-# =====================================================================
-# PÁGINA TRANSPORTE  —  VERSÃO CONVERTIDA (para comparar)
-# =====================================================================
-# Este arquivo junta o app_transportes/ (global.R + R/estilo.R +
-# R/mod_navios.R + R/mod_veiculos.R) no molde do projeto.
-# Para usar: copie TUDO isto para R/22_transporte.R (substituindo).
-# (DT e plotly já estão em R/00_pacotes.R — não precisa adicionar nada.)
-#
-# O QUE FOI TIRADO / MUDADO do código original:
-#   - library(...)               -> já estão em R/00_pacotes.R
-#   - carregar_transport()       -> `transport` já vem de R/01_dados.R
-#   - page_navbar + tema_app     -> o menu e o tema do projeto já existem
-#   - css_app (navbar, faixa)    -> não precisa; só ficou a classe .fonte (www/transporte.css)
-#   - shinyApp(ui, server)       -> o app.R já faz isso
-#   - cores  -> cores_transporte   (!!! `cores` JÁ EXISTE no projeto,
-#                                   R/02_tema.R; com o mesmo nome ele
-#                                   apagaria as cores das outras páginas)
-#   - todos os outros nomes ganharam _transporte no fim
-#
-# Os MÓDULOS (mod_..._ui / mod_..._server) continuam iguais por dentro:
-# o NS(id) já separa os inputs/outputs, então não há choque de IDs.
-# =====================================================================
 
 setor_transporte <- "Transporte"
 
 
-# =====================================================================
-# PARTE 1 — DADOS, ESTILO E AJUDANTES
-# (veio de global.R e R/estilo.R)
+
 # =====================================================================
 
 # ---- Navios  (transport já existe: vem de R/01_dados.R) ----
