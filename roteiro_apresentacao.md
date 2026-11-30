@@ -37,12 +37,11 @@
 
 | Gráfico | O que dizer |
 |---|---|
-| Evolução | "Fio e tecido desabam na 2ª Guerra e depois se recuperam." |
-| Variação anual | "A maior queda foi em 1944 (-66%) e a maior alta em 1946 (+1.262%), partindo de um valor muito baixo." |
-| Tecido ÷ fio | "Perto de 1 significa o mesmo peso de tecido e de fio. Isso acontece nos anos 1980. O salto na guerra ocorre porque o fio caiu mais que o tecido." |
-| Duas guerras | "Com início em 100, o fio caiu a 68 na 1ª Guerra e a 5 na 2ª." |
+| Cards | "Em 1985 foram 221 mil toneladas de fio. A maior queda foi em 1944 (-66%)." |
+| Produção de fio e tecido | "Fio e tecido desabam na 2ª Guerra e depois se recuperam." (passe o mouse na barrinha do alto para mostrar o nome de cada guerra) |
+| Tabela completa | "Aqui estão os valores de cada ano, que acompanham o filtro." |
 | Composição do fio | "O algodão era 99% do fio em 1934 e cerca de 73% em 1985." |
-| Algodão e seda | "O algodão volta depois da guerra; a seda continua caindo." |
+| Algodão e seda | "O algodão (eixo da esquerda) volta depois da guerra. A seda (linha pontilhada, eixo da direita, em escala log) continua caindo." |
 
 **Passagem:** "No transporte, o ritmo é outro."
 

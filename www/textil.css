@@ -1,3 +1,8 @@
 /* Página Têxtil — usado em R/21_textil.R */
 
 .fonte-textil { color: #888; font-size: 11px; margin-top: 20px; }
+
+/* tabela completa com rolagem e cabeçalho fixo */
+.rolagem { max-height: 420px; overflow: auto; }
+.rolagem table { font-size: 12px; white-space: nowrap; }
+.rolagem th { position: sticky; top: 0; background: #fff; z-index: 1; }
