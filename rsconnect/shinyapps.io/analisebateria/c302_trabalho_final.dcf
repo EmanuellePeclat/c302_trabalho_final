@@ -1,0 +1,14 @@
+name: c302_trabalho_final
+title: c302_trabalho_final
+username: analisebateria
+account: analisebateria
+server: shinyapps.io
+hostUrl: https://api.shinyapps.io/v1
+appId: 18553978
+appGuid:
+bundleId: 12887165
+url: https://analisebateria.shinyapps.io/c302_trabalho_final/
+version: 1
+asMultiple: FALSE
+asStatic: FALSE
+ignoredFiles: .impeccable/hook.cache.json|.vscode/settings.json|Relatório em quarto - template/referencias.bib|Relatório em quarto - template/relatorio_ce302.qmd|roteiro_apresentacao.md|tex.csv|Têxtil/têxtil.R|Têxtil/textiles.csv|alimentos|app_transportes|Gganimate
