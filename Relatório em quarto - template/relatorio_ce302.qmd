@@ -1,6 +1,6 @@
 ---
-title: "Título do Trabalho: Uma Análise Estatística de [Tema]"
-subtitle: "CE302 — Elementos de Programação para Estatística"
+title: "A Indústria Italiana de 1861 a 1985: Alimentos, Têxteis e Transporte"
+subtitle: "CE302 - Elementos de Programação para Estatística"
 author:
   - name: "Eduardo Lemos Sa"
     affiliation: "Departamento de Estatística, UFPR"
@@ -8,9 +8,9 @@ author:
     affiliation: "Departamento de Estatística, UFPR"
   - name: "Emily Yatanabe"
     affiliation: "Departamento de Estatística, UFPR"
-- name: "Kelly Huang"
+  - name: "Kelly Huang"
     affiliation: "Departamento de Estatística, UFPR"
-- name: "Shirley Espejo"
+  - name: "Shirley Espejo"
     affiliation: "Departamento de Estatística, UFPR"
 date: today
 date-format: "DD/MM/YYYY"
@@ -23,6 +23,7 @@ format:
     number-sections: true
     theme: cosmo
     code-fold: true
+    code-overflow: wrap
     code-summary: "Ver código"
     fig-cap-location: bottom
     tbl-cap-location: top
@@ -34,7 +35,7 @@ format:
     fig-cap-location: bottom
     tbl-cap-location: top
 bibliography: referencias.bib
-csl: https://raw.githubusercontent.com/citation-style-language/styles/master/associacao-brasileira-de-normas-tecnicas.csl 
+csl: https://raw.githubusercontent.com/citation-style-language/styles/master/associacao-brasileira-de-normas-tecnicas.csl
 execute:
   echo: true
   warning: false
@@ -46,272 +47,1455 @@ execute:
 #| label: setup
 #| include: false
 
-# Pacotes necessários
-library(tidyverse)
-library(knitr)
-library(kableExtra)
-library(ggplot2)
-library(scales)
-
-# Configurações globais de gráficos
-theme_set(theme_minimal(base_size = 12))
-
-# Semente para reprodutibilidade
-set.seed(42)
+# Os códigos rodam a partir da pasta principal do projeto, como no app.R
+knitr::opts_knit$set(root.dir = normalizePath(".."))
 ```
 
----
+```{r}
+#| label: codigo-do-app
+#| include: false
 
+# Usa os dados e os gráficos da pasta R/, os mesmos do app.R.
+# Se um gráfico da pasta R/ mudar, ele também muda aqui no próximo Render
+# (menos os de Têxtil e Transporte, que no app ficam dentro do server).
+for (arquivo in c("00_pacotes.R", "01_dados.R", "02_tema.R", "10_panorama.R",
+                  "20_alimentos.R", "21_textil.R", "22_transporte.R", "30_analise.R")) {
+  source(file.path("R", arquivo), encoding = "UTF-8")
+}
 
+# mostra no relatório o código de um objeto da pasta R/ (sempre a versão atual do app)
+pasta_app <- normalizePath("R")
+codigo_app <- function(arquivo, objetos) {
+  partes <- parse(file.path(pasta_app, arquivo), keep.source = TRUE, encoding = "UTF-8")
+  textos <- attr(partes, "srcref")
+  nomes  <- vapply(partes, function(p) {
+    if (is.call(p) && identical(p[[1]], as.name("<-"))) deparse(p[[2]])[1] else ""
+  }, character(1))
+  stopifnot(all(objetos %in% nomes))
+  unlist(lapply(objetos, function(o) c(as.character(textos[[match(o, nomes)]]), "")))
+}
+
+# cartões simples, com o visual dos cartões do Panorama: c(título, número, detalhe)
+cartoes <- function(...) {
+  itens <- list(...)
+  div(class = "d2-kpis", style = paste0("grid-template-columns: repeat(", length(itens), ", 1fr)"),
+      lapply(itens, function(i) {
+        div(class = "kpi", div(class = "kpi-top", i[1]), div(class = "kpi-val", i[2]), tags$small(i[3]))
+      }))
+}
+```
+
+```{r}
+#| label: visual-do-app
+#| echo: false
+
+tagList(
+  includeCSS("www/panorama.css"),                                # cartões e Top 3
+  tags$style(".dataTables_wrapper { text-align: left; } .kpi-row svg { width: 80px; }")   # ajustes só do relatório
+)
+```
 
 # Introdução {#sec-intro}
 
-[**Instrução**: Contextualize o tema escolhido, apresente o problema de pesquisa e enuncie os 
-objetivos da análise. O leitor deve entender *por que* o tema é relevante e *o que* será investigado.]
+Em 1861, a Itália acabava de se unificar. Nos 124 anos seguintes, sua indústria mudou muito. Neste
+trabalho, contamos essa história com dados, por meio de três setores: **alimentos e bebidas**,
+**têxteis** e **transporte**. No fim, olhamos de perto um momento especial dessa história: as **duas
+guerras mundiais**.
 
-[Exemplo de parágrafo introdutório:]
+Duas perguntas guiam o caminho: *como a produção italiana mudou entre 1861 e 1985? E o que aconteceu
+com ela durante as guerras mundiais?*
 
-A análise de [**tema**] representa um campo de grande relevância em [**área de aplicação**]. 
-Compreender os padrões e tendências presentes nesses dados permite [**benefício ou insight esperado**]. 
-Neste contexto, o presente trabalho propõe uma análise estatística exploratória e inferencial 
-de [**descrição do conjunto de dados**], com o objetivo de [**objetivo geral**].
+Para respondê-las, criamos um painel interativo. Este relatório segue a mesma ordem das páginas do
+painel, como os capítulos de uma história:
 
-Os objetivos específicos desta análise são:
+1. **Panorama** (@sec-panorama): vemos os três setores juntos, de longe;
+2. **Alimentos** (@sec-alimentos): conhecemos o setor que mais cresceu;
+3. **Têxtil** (@sec-textil): vemos a produção de fios e tecidos e a mudança das fibras;
+4. **Transporte** (@sec-transporte): acompanhamos os navios, os trens e os carros;
+5. **Análise** (@sec-guerras): vemos o que aconteceu na Primeira e na Segunda Guerra Mundial.
 
-- Descrever as características principais do conjunto de dados por meio de estatísticas descritivas;
-- Identificar padrões e relações entre as variáveis de interesse;
-- [Adicione objetivos específicos relevantes ao seu tema].
+Os quatro primeiros capítulos mostram a **evolução geral**. Os efeitos das guerras ficam para o
+**último**, que reúne os três setores. Alguns gráficos dos setores já trazem faixas coloridas nos
+anos ou décadas das guerras, porque elas fazem parte do painel. Na Análise, explicamos o que
+aconteceu nesses períodos.
 
-Este relatório está organizado da seguinte forma: a @sec-metodos descreve os dados e métodos 
-utilizados; a @sec-resultados apresenta os resultados e discussões; e a @sec-conclusao sintetiza 
-os principais achados.
+Em cada capítulo, explicamos o que aparece na tela e o que os dados contam. Antes, a @sec-metodos
+apresenta os dados e os cálculos. No fim, a @sec-conclusao reúne as respostas e os cuidados
+necessários para interpretá-las.
 
 # Materiais e Métodos {#sec-metodos}
 
 ## Conjunto de Dados
 
-[Descreva a origem, o contexto de coleta e as características gerais dos dados.]
+Os dados foram reunidos pelo Instituto Nacional de Estatística da Itália [@ISTAT] e publicados no
+projeto *TidyTuesday*, na semana de 05/05/2026 [@TidyTuesday2026]. São três tabelas, uma para cada
+setor. Cada linha é um ano, e cada coluna, um produto ou tipo de veículo (@tbl-bases).
 
 ```{r}
-#| label: carrega-dados
-#| echo: true
+#| label: tbl-bases
+#| tbl-cap: "As três tabelas de dados."
 
-# SUBSTITUA pelo carregamento dos seus dados reais
-# Exemplo com dados embutidos do R:
-dados <- datasets::mtcars |>
-  as_tibble(rownames = "modelo") |>
-  rename(
-    consumo_mpg    = mpg,
-    cilindros      = cyl,
-    cilindrada     = disp,
-    potencia_hp    = hp,
-    relacao_eixo   = drat,
-    peso_ton       = wt,
-    tempo_quarto   = qsec,
-    motor_vs       = vs,
-    transmissao    = am,
-    marchas        = gear,
-    carburadores   = carb
-  )
+bases <- list("Alimentos" = food_beverages, "Têxteis" = textiles, "Transporte" = transport)
 
-# Visão geral
-glimpse(dados)
+tibble(
+  Setor              = names(bases),
+  `Anos na tabela`   = map_int(bases, nrow),
+  `Primeiro ano`     = map_dbl(bases, \(d) min(d$Year)),
+  `Último ano`       = map_dbl(bases, \(d) max(d$Year)),
+  Variáveis          = map_int(bases, \(d) ncol(d) - 1L),
+  `Valores ausentes` = map_int(bases, \(d) sum(is.na(d)))
+) |>
+  knitr::kable(align = "lrrrrr")
 ```
 
-```{r}
-#| label: stats-basicas
-#| include: false
+Em cada tabela, encontramos:
 
-n_obs      <- nrow(dados)
-n_vars     <- ncol(dados)
-media_cons <- mean(dados$consumo_mpg) |> round(2)
-dp_cons    <- sd(dados$consumo_mpg) |> round(2)
-min_cons   <- min(dados$consumo_mpg)
-max_cons   <- max(dados$consumo_mpg)
-```
+- **Alimentos:** açúcar, glicose, sucedâneo de café (um substituto do café), óleo de sementes, duas
+  categorias de álcool etílico e cerveja;
+- **Têxteis:** fios e tecidos da indústria do algodão (de algodão, de algodão em flocos e de outras
+  fibras ou misturas), seus totais e a seda crua;
+- **Transporte:** navios lançados ao mar e sua tonelagem, veículos ferroviários, automóveis de
+  passeio e outros veículos a motor.
 
-O conjunto de dados é composto por `r n_obs` observações e `r n_vars` variáveis. 
-A variável de interesse principal, consumo em milhas por galão, apresenta média de 
-`r media_cons` mpg (DP = `r dp_cons`), com valores entre `r min_cons` e `r max_cons` mpg.
+Quatro detalhes ajudam a entender os números:
+
+- **Trens:** segundo a fonte, os números ferroviários mostram os veículos que pertenciam à ferrovia
+  italiana, e não quantos foram fabricados;
+- **Carros:** a fonte informa apenas o "número de automóveis de passeio", sem dizer se são os
+  fabricados no ano. Por isso, falamos em número de automóveis;
+- **Navios:** a tonelagem bruta mede o tamanho interno do navio, e não o seu peso;
+- **Alimentos:** até 1950, os dados seguem o ano fiscal, que pode não coincidir com o ano do
+  calendário. Entre 1931 e 1950, ele começava em 1º de julho.
 
 ## Pré-processamento
 
-[Descreva as etapas de limpeza, transformação ou seleção de variáveis realizadas.]
+Primeiro, organizamos os dados com uma linha para cada ano e produto. Retiramos os valores ausentes
+dos cálculos, sem trocá-los por zero: **não ter registro não significa não ter produzido**. Também
+evitamos somar os totais de fios e tecidos às partes que já os formam.
 
-```{r}
-#| label: preprocessamento
+Os produtos usam unidades diferentes. Para ver os setores juntos no Panorama, fizemos uma conversão
+**aproximada** para toneladas:
 
-# Exemplo: verificação e tratamento de valores ausentes
-dados_limpos <- dados |>
-  drop_na() |>
-  mutate(
-    transmissao = factor(transmissao, levels = c(0, 1), 
-                         labels = c("Automático", "Manual")),
-    cilindros   = factor(cilindros)
-  )
+- **Glicose, sucedâneo de café e óleo:** 1 quintal equivale a 0,1 t;
+- **Cerveja:** consideramos que 1 hectolitro (100 litros) equivale a 0,1 t;
+- **Álcool:** consideramos que 100 litros equivalem a 0,0789 t;
+- **Açúcar, fios, tecidos e seda:** já estavam em toneladas;
+- **Transporte:** usamos apenas a tonelagem bruta dos navios. Trens e carros ficam fora dessa soma
+  porque são contados em unidades.
 
-cat("Observações após limpeza:", nrow(dados_limpos), "\n")
-cat("Valores ausentes removidos:", nrow(dados) - nrow(dados_limpos), "\n")
-```
+Por isso, os volumes do Panorama mostram a **ordem de grandeza**, e não um peso exato. Nos têxteis,
+somamos fios e tecidos, embora parte dos fios possa ter sido usada para fazer os tecidos.
+
+Esses cálculos estão no arquivo `R/01_dados.R`, o mesmo usado pelo painel.
 
 ## Técnicas Estatísticas
 
-As análises realizadas neste trabalho incluem:
+Usamos técnicas que ajudam a resumir e comparar os dados:
 
-1. **Análise descritiva**: medidas de tendência central, dispersão e distribuição das variáveis;
-2. **Visualização exploratória**: histogramas, boxplots e gráficos de dispersão;
-3. **[Adicione as técnicas que você usará]**: ex. teste de hipóteses, correlação, regressão.
+1. **Estatística descritiva:** totais, médias, medianas, desvios padrão e quartis mostram os valores
+   típicos e quanto eles variam. O **coeficiente de variação (CV)** é o desvio padrão dividido pela
+   média, em porcentagem. Ele ajuda a comparar a variação de produtos com tamanhos diferentes;
+2. **Índice de base 100:** um valor de referência vale 100. Se o índice é 120, o valor está 20%
+   acima dessa referência; se é 80, está 20% abaixo;
+3. **Índice de crescimento do setor:** a cada ano, calculamos a variação logarítmica dos produtos e
+   usamos a mediana (o valor do meio). Limitamos as variações extremas e acumulamos o resultado ao
+   longo do tempo;
+4. **Correlação:** mostra se duas séries sobem e descem juntas. Quanto mais perto de 1, mais
+   parecido é o movimento. No Panorama, ela compara as variações anuais; no Têxtil, os valores
+   anuais de fios e tecidos;
+5. **Média móvel:** faz a média de anos vizinhos para deixar a tendência mais visível.
 
-Todas as análises foram conduzidas no ambiente R [@R2024], com auxílio dos pacotes 
-`tidyverse` [@Wickham2019] e `ggplot2` [@Wickham2016].
+As análises foram feitas no R [@R2024], com os pacotes `tidyverse` [@Wickham2019] e `ggplot2`
+[@Wickham2016]. O painel foi construído em Shiny, e os gráficos interativos usam `plotly`. **As
+figuras deste relatório são os gráficos do painel**, feitos com os mesmos dados, cálculos e cores e
+com as opções que aparecem quando ele abre. Na versão HTML, é possível passar o mouse para ver os
+valores. Os filtros e os cliques que mudam o ano funcionam apenas no painel.
+
+**Como ler os códigos:** em cada gráfico, "Ver código" mostra como ele foi feito. Nos blocos que já
+aparecem abertos, "**Código do app**" mostra o cálculo original da pasta `R/`, e "**Código da
+estatística**" mostra os cálculos feitos neste relatório. Os principais resultados estão explicados no texto.
 
 # Resultados e Discussão {#sec-resultados}
 
-## Análise Descritiva
+## Panorama: a história vista de longe {#sec-panorama}
 
-A @tbl-descritiva apresenta as principais estatísticas descritivas das variáveis numéricas do 
-conjunto de dados.
+Começamos olhando os três setores juntos. No painel, esta página tem duas abas: a primeira mostra a
+evolução ao longo do tempo, e a segunda permite olhar um ano de perto. As duas abrem em **1950**, o
+ano usado nas figuras desta seção.
 
-```{r}
-#| label: tbl-descritiva
-#| tbl-cap: "Estatísticas descritivas das variáveis numéricas."
+### Dashboard 1: visão geral
 
-dados_limpos |>
-  select(consumo_mpg, cilindrada, potencia_hp, peso_ton) |>
-  summarise(across(everything(), list(
-    Média  = \(x) round(mean(x), 2),
-    Mediana = \(x) round(median(x), 2),
-    DP     = \(x) round(sd(x), 2),
-    Mín    = \(x) round(min(x), 2),
-    Máx    = \(x) round(max(x), 2)
-  ))) |>
-  pivot_longer(everything(), names_sep = "_", names_to = c("Variável", "Estatística")) |>
-  pivot_wider(names_from = "Estatística", values_from = "value") |>
-  kbl(booktabs = TRUE, align = "lrrrrr") |>
-  kable_styling(
-    bootstrap_options = c("striped", "hover", "condensed"),
-    full_width = FALSE
-  )
-```
-
-## Distribuição das Variáveis
-
-A @fig-histogramas apresenta a distribuição das principais variáveis do conjunto de dados.
+Antes de escolher um ano, estes cartões resumem **todo o período**. Eles foram feitos para este
+relatório, com os mesmos dados do painel.
 
 ```{r}
-#| label: fig-histogramas
-#| fig-cap: "Distribuição de consumo e potência dos veículos."
-#| fig-subcap:
-#|   - "Consumo (mpg)"
-#|   - "Potência (hp)"
-#| layout-ncol: 2
-#| fig-width: 5
-#| fig-height: 4
+#| label: resumo-panorama
+#| code-fold: show
+#| code-summary: "Código da estatística"
 
-# Histograma 1: consumo
-ggplot(dados_limpos, aes(x = consumo_mpg)) +
-  geom_histogram(bins = 10, fill = "#2C7BB6", color = "white", alpha = 0.85) +
-  geom_vline(aes(xintercept = mean(consumo_mpg)), 
-             color = "#D7191C", linetype = "dashed", linewidth = 1) +
-  labs(x = "Consumo (mpg)", y = "Frequência") +
-  annotate("text", x = mean(dados_limpos$consumo_mpg) + 1.5, 
-           y = 7, label = paste0("Média: ", round(mean(dados_limpos$consumo_mpg), 1)),
-           color = "#D7191C", size = 3.5)
+tot_setor <- volume_setor |>
+  group_by(setor) |>
+  summarise(total_periodo = sum(t)) |>
+  arrange(desc(total_periodo))
 
-# Histograma 2: potência
-ggplot(dados_limpos, aes(x = potencia_hp)) +
-  geom_histogram(bins = 10, fill = "#1A9641", color = "white", alpha = 0.85) +
-  geom_vline(aes(xintercept = mean(potencia_hp)), 
-             color = "#D7191C", linetype = "dashed", linewidth = 1) +
-  labs(x = "Potência (hp)", y = "Frequência")
+cresceu <- indice_setores |>
+  group_by(setor) |>
+  summarise(vezes = last(indice) / first(indice)) |>
+  slice_max(vezes, n = 1)
+
+cartoes(
+  c("Período", paste0(periodo_total[1], "-", periodo_total[2]),
+    paste0("Faixa de anos (", periodo_total[2] - periodo_total[1] + 1, " anos)")),
+  c("Volume total", paste(curto(sum(tot_setor$total_periodo)), "t"),
+    paste("Líder:", tot_setor$setor[1])),
+  c("Produtos e itens", nrow(resumo_produtos), paste("Em", nrow(tot_setor), "setores")),
+  c("Maior crescimento", cresceu$setor, paste0("Índice: ×", fmt_num(cresceu$vezes, 1)))
+)
 ```
 
-## Análise por Grupos
+Os registros somam cerca de **134,6 milhões de toneladas**, e os **alimentos**
+representam 70% desse total. Eles também têm o maior índice de crescimento, que explicamos na
+@fig-indice. Os 22 produtos e itens incluem alguns contados em unidades, como trens e carros, que
+não entram no volume em toneladas.
 
-A @fig-boxplot mostra a distribuição do consumo segundo o tipo de transmissão.
+**Os cartões do painel** mostram o volume total e o de cada setor no **ano escolhido**. A pequena
+linha mostra a evolução nos 25 anos até esse ano. Em 1950, o volume somava cerca de **1,4 milhão de
+toneladas**.
 
 ```{r}
-#| label: fig-boxplot
-#| fig-cap: "Consumo médio por tipo de transmissão e número de cilindros."
-#| fig-width: 7
-#| fig-height: 4.5
+#| label: cartoes-panorama
 
-ggplot(dados_limpos, aes(x = transmissao, y = consumo_mpg, fill = cilindros)) +
-  geom_boxplot(alpha = 0.75, outlier.shape = 21) +
-  scale_fill_brewer(palette = "Set2", name = "Cilindros") +
-  labs(
-    x     = "Tipo de Transmissão",
-    y     = "Consumo (mpg)",
-    title = "Distribuição do consumo por transmissão e cilindros"
-  ) +
-  theme(legend.position = "right")
+montar_kpis(1950)
+```
+
+Nos dois casos, partimos do volume de cada setor em cada ano. Este é o cálculo do app:
+
+```{r}
+#| label: codigo-volume
+#| eval: false
+#| code-fold: show
+#| code-summary: "Código do app: R/01_dados.R"
+#| code: !expr codigo_app("01_dados.R", c("fator_t", "volume_setor"))
+```
+
+**O gráfico de faixas** mostra como chegamos até ali (@fig-panorama). Para ler o gráfico:
+
+- Cada cor é um setor, e **quanto mais larga a faixa, maior o volume**;
+- A posição da faixa, mais acima ou mais abaixo, não indica crescimento nem queda. O que importa é a
+  largura;
+- As faixas usam uma média de cinco anos para ficar mais suaves. Ao passar o mouse, vemos o valor de
+  cada ano, sem essa suavização;
+- A linha vertical marca o ano escolhido. A área clara no fim lembra que faltam dados
+  entre 1982 e 1985.
+
+```{r}
+#| label: fig-panorama
+#| fig-cap: "Gráfico de faixas do Panorama: volume de cada setor entre 1861 e 1985, com 1950 em destaque."
+#| fig-height: 4.8
+
+grafico_stream(todos_setores, periodo_total, 1950, "ton")
+```
+
+No geral, as faixas ficam mais largas com o tempo, com subidas e descidas no caminho. Depois de
+1950, o crescimento aparece com mais força, principalmente nos alimentos. O maior volume dos alimentos foi de **3,8 milhões de
+toneladas, em 1981**. O do transporte foi de **1,1 milhão, em 1972**, e o dos têxteis, de **462 mil,
+em 1984**. Cada setor cresceu no seu ritmo.
+
+No painel, clicar no gráfico muda o ano, e um botão mostra a participação de cada setor em
+porcentagem.
+
+**A estatística das faixas:** o primeiro código resume o volume anual de cada setor. A **média** é o
+valor médio por ano, a **mediana** é o valor do meio, e o **desvio padrão** mostra quanto os anos
+variam em relação à média. O segundo código calcula a média de cinco anos que suaviza as faixas: para
+1950, ela usa os anos de 1948 a 1952.
+
+```{r}
+#| label: est-volume
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+volume_setor |>
+  group_by(Setor = setor) |>
+  summarise(Anos            = n(),
+            Média           = mean(t),
+            Mediana         = median(t),
+            `Desvio padrão` = sd(t),
+            Mínimo          = min(t),
+            Máximo          = max(t))
+```
+
+Nos três setores, a média é bem maior que a mediana. Nos alimentos, por exemplo, a média é de 824 mil
+toneladas por ano, e a mediana, de 473 mil. Isso acontece porque os anos de maior volume
+puxam a média para cima. Nos têxteis, a entrada de novos registros também afeta esse resultado.
+
+```{r}
+#| label: est-suave
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+volume_setor |>
+  group_by(Setor = setor) |>
+  mutate(media = as.numeric(stats::filter(t, rep(1 / 5, 5), sides = 2))) |>
+  filter(Year == 1950) |>
+  select(Setor, `Valor em 1950` = t, `Média de cinco anos` = media)
+```
+
+**A rosca** responde a outra pergunta: *quanto cada setor acumulou desde o começo?* Na @fig-rosca, o
+anel de fora vai até 1950, e o de dentro, até 1940.
+
+```{r}
+#| label: fig-rosca
+#| fig-cap: "Rosca do Panorama: volume acumulado por setor até 1950 (fora) e até 1940 (dentro)."
+#| fig-height: 4.6
+
+grafico_rosca(1950)
+```
+
+Até 1950, os alimentos somam **66%** do total acumulado. Nem sempre foi assim: ao levar o ano do
+painel para 1871, vemos que o transporte tinha 97%. Os alimentos passaram à frente em **1906**.
+
+**A estatística da rosca:** para cada setor, somamos todos os anos até o ano escolhido. Depois,
+dividimos pela soma dos três setores para encontrar a participação.
+
+```{r}
+#| label: codigo-rosca
+#| eval: false
+#| code-fold: show
+#| code-summary: "Código do app: R/10_panorama.R"
+#| code: !expr codigo_app("10_panorama.R", c("volume_acum_ate"))
 ```
 
 ```{r}
-#| label: stats-grupos
-#| include: false
+#| label: est-rosca
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
 
-resumo_trans <- dados_limpos |>
-  group_by(transmissao) |>
-  summarise(media = round(mean(consumo_mpg), 1), .groups = "drop")
-
-media_manual    <- resumo_trans |> filter(transmissao == "Manual") |> pull(media)
-media_automatico <- resumo_trans |> filter(transmissao == "Automático") |> pull(media)
+bind_rows(volume_acum_ate(1940) |> mutate(ano = 1940),
+          volume_acum_ate(1950) |> mutate(ano = 1950)) |>
+  transmute(`Ano final` = ano, Setor = setor, `Acumulado (t)` = round(t),
+            `Participação (%)` = pct * 100)
 ```
 
-Veículos com transmissão manual apresentaram consumo médio de `r media_manual` mpg, 
-superior ao observado em veículos automáticos (`r media_automatico` mpg), 
-sugerindo que [**interprete o resultado no contexto do seu tema**].
-
-## Relação Entre Variáveis
-
-A @fig-dispersao explora a relação entre peso e consumo dos veículos.
+**A linha do tempo** mostra quando começam e terminam os registros de cada produto
+(@fig-linha-tempo).
 
 ```{r}
-#| label: fig-dispersao
-#| fig-cap: "Relação entre peso e consumo dos veículos, por tipo de transmissão."
-#| fig-width: 7
-#| fig-height: 4.5
+#| label: fig-linha-tempo
+#| fig-cap: "Linha do tempo do Panorama: primeiro e último ano com registro de cada produto."
+#| fig-height: 5.6
 
-ggplot(dados_limpos, aes(x = peso_ton, y = consumo_mpg, 
-                          color = transmissao, shape = transmissao)) +
-  geom_point(size = 3, alpha = 0.8) +
-  geom_smooth(method = "lm", se = TRUE, alpha = 0.15) +
-  scale_color_manual(values = c("Automático" = "#E66101", "Manual" = "#5E3C99"),
-                     name = "Transmissão") +
-  scale_shape_manual(values = c(16, 17), name = "Transmissão") +
-  labs(
-    x = "Peso (1000 lbs)",
-    y = "Consumo (mpg)",
-    title = "Peso vs. Consumo por tipo de transmissão"
-  )
+grafico_linha_tempo()
 ```
 
-[**Interprete o gráfico**: O que a relação entre as variáveis indica? Há algum padrão interessante?]
+Os navios aparecem desde 1861, mas os automóveis só entram em 1925. Nos têxteis, até 1920 o Panorama
+conta apenas a seda. O tecido de algodão entra em 1921, e o fio de algodão, em 1934. É por isso que a
+faixa dos têxteis **se alarga** por volta desses anos na @fig-panorama: boa parte da subida vem dos
+novos registros, e não de um crescimento repentino da produção. Isso também afeta a rosca.
+
+**A estatística da linha do tempo:** para cada produto, buscamos o primeiro e o último ano e os
+valores desses anos. Depois, contamos quantos anos vão do começo ao fim de cada série. Em média, são
+99 anos nos alimentos, 86 no transporte e 64 nos têxteis. Pode haver anos sem dados no meio.
+
+```{r}
+#| label: codigo-tempo
+#| eval: false
+#| code-fold: show
+#| code-summary: "Código do app: R/01_dados.R"
+#| code: !expr codigo_app("01_dados.R", c("resumo_produtos"))
+```
+
+```{r}
+#| label: est-tempo
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+resumo_produtos |>
+  mutate(anos = fim - inicio + 1) |>
+  group_by(Setor = setor) |>
+  summarise(Produtos      = n(),
+            Média         = mean(anos),
+            `Mais curta`  = min(anos),
+            `Mais longa`  = max(anos))
+```
+
+**A tabela dos produtos** mostra quantas vezes o valor do último ano é maior que o do primeiro e
+qual produto tem o movimento mais parecido (@tbl-produtos).
+
+```{r}
+#| label: tbl-produtos
+#| tbl-cap: "Tabela dos produtos do Panorama. Crescimento = último ano ÷ primeiro ano."
+
+tabela_produtos()
+```
+
+O açúcar foi o que mais cresceu, mas começou com apenas 102 toneladas, em 1877. A seda crua caiu
+cerca de 98%. O fio e o tecido de algodão tiveram a relação mais forte, com correlação de 0,98 entre
+suas variações anuais.
+
+**A estatística da tabela:** o crescimento é o valor do último ano dividido pelo do primeiro. Se o
+resultado é 2, o valor dobrou; se é 0,5, caiu pela metade. Para a correlação, calculamos a variação
+entre registros seguidos de cada produto, em logaritmo, e comparamos os produtos dois a dois. Se
+houver menos de dez anos em comum, a correlação não é usada. Para cada produto, a tabela mostra o
+par com a maior correlação. O resultado está na @tbl-produtos.
+
+```{r}
+#| label: codigo-correlacao
+#| eval: false
+#| code-fold: show
+#| code-summary: "Código do app: R/10_panorama.R"
+#| code: !expr codigo_app("10_panorama.R", c("calcular_correlacao", "parceiros"))
+```
+
+### Dashboard 2: perguntas
+
+Nesta aba, os cartões do alto mostram os mesmos dados, agora para o ano escolhido aqui.
+
+**O diagrama de fluxo** mostra como o volume de cada setor se divide entre os produtos. Quanto mais
+larga a ligação, maior o volume (@fig-fluxo).
+
+```{r}
+#| label: fig-fluxo
+#| fig-cap: "Fluxo do Panorama em 1950: de cada setor para os seus principais produtos."
+#| fig-height: 4.8
+
+grafico_sankey(fluxo_ano(1950))
+```
+
+Em 1950, o açúcar somou 597 mil das 866 mil toneladas de alimentos, ou **69%** do setor.
+
+**A estatística do fluxo:** em cada setor, separamos os três maiores produtos e somamos os demais em
+"Outros". Depois, calculamos a participação de cada grupo no setor.
+
+```{r}
+#| label: codigo-fluxo
+#| eval: false
+#| code-fold: show
+#| code-summary: "Código do app: R/10_panorama.R"
+#| code: !expr codigo_app("10_panorama.R", c("fluxo_ano"))
+```
+
+```{r}
+#| label: est-fluxo
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+fluxo_ano(1950) |>
+  group_by(setor) |>
+  mutate(parte = t / sum(t) * 100) |>
+  ungroup() |>
+  transmute(Setor = setor, Produto = rotulo, `Volume (t)` = round(t),
+            `Parte do setor (%)` = parte)
+```
+
+**O Top 3** mostra os destaques de cada setor. A barra compara o valor do ano com o recorde do
+próprio produto.
+
+```{r}
+#| label: top3-panorama
+
+html_top3(top_produtos(1950))
+```
+
+Em 1950, o fio de algodão já estava em 93% do seu recorde. Os automóveis estavam em apenas 5,5%: seu
+grande crescimento ainda estava por vir. Nos transportes, o Top 3 usa unidades, e não toneladas.
+
+**A estatística do Top 3:** primeiro, escolhemos os três maiores produtos de cada setor. Depois,
+dividimos o valor do ano pelo recorde do próprio produto. Cada valor está na unidade
+original.
+
+```{r}
+#| label: codigo-top3
+#| eval: false
+#| code-fold: show
+#| code-summary: "Código do app: R/10_panorama.R"
+#| code: !expr codigo_app("10_panorama.R", c("picos_tab", "top_produtos"))
+```
+
+```{r}
+#| label: est-top3
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+top_produtos(1950) |>
+  transmute(Setor = setor, Produto = nome_pt(produto), Unidade = unidade,
+            `Valor em 1950` = producao, Recorde = pico, `Ano do recorde` = ano_pico,
+            `Parte do recorde (%)` = pct * 100)
+```
+
+**O índice de crescimento** responde: *qual setor cresceu mais rápido?* Na @fig-indice, todos partem
+de 100. A linha pontilhada marca 1950. Na escala logarítmica, distâncias iguais representam a mesma
+multiplicação.
+
+```{r}
+#| label: fig-indice
+#| fig-cap: "Índice de crescimento do Panorama (início de cada setor = 100)."
+#| fig-height: 4.4
+
+grafico_indice(1950)
+```
+
+No fim, o índice dos alimentos chega a **291 vezes** o valor inicial, o do transporte, a 37 vezes, e
+o dos têxteis, a 2,2 vezes. Isso resume o crescimento típico dos produtos de cada setor, e não o
+aumento do volume total. Os setores também começam em anos diferentes: 1861 para transporte, 1863
+para têxteis e 1871 para alimentos.
+
+**A estatística do índice:** o app calcula, em logaritmo, quanto cada produto mudou entre registros
+seguidos. Depois, usa a mediana das mudanças do setor em cada ano e acumula esses resultados. Também
+calculamos o **crescimento médio do índice por ano**: a taxa constante que levaria do valor inicial
+ao final. Ela é de **5,1%** nos alimentos, **2,9%** no transporte e **0,7%** nos têxteis.
+
+```{r}
+#| label: codigo-indice
+#| eval: false
+#| code-fold: show
+#| code-summary: "Código do app: R/10_panorama.R"
+#| code: !expr codigo_app("10_panorama.R", c("indice_encadeado", "indice_setores"))
+```
+
+```{r}
+#| label: est-indice
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+indice_setores |>
+  group_by(Setor = setor) |>
+  summarise(Início = min(Year), Fim = max(Year),
+            vezes  = last(indice) / first(indice)) |>
+  transmute(Setor, Início, Fim, `Vezes o valor inicial` = vezes,
+            `Crescimento médio por ano (%)` = (vezes^(1 / (Fim - Início)) - 1) * 100)
+```
+
+De longe, vemos que os três setores cresceram, mas em ritmos bem diferentes. Agora vamos olhar mais
+de perto, começando pelos **alimentos**.
+
+## Alimentos: o setor que mais cresceu {#sec-alimentos}
+
+Nesta página, usamos **toneladas (t)** para açúcar, glicose, substituto de café e óleo, e
+**hectolitros (hL)** para cerveja e álcool, que aparece como etanol. Um hectolitro tem 100 litros. A
+página também tem duas abas.
+
+### Visão geral
+
+**Os cartões** resumem o período de 1871 a 1985.
+
+```{r}
+#| label: cartoes-alimentos
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+tot_t  <- totais_alimentos |> filter(unidade == "t")  |> arrange(desc(total_periodo))
+tot_hl <- totais_alimentos |> filter(unidade == "hL") |> arrange(desc(total_periodo))
+maior  <- totais_alimentos |> slice_max(total_periodo, n = 1)
+
+cartoes(
+  c("Período", paste0(anos_min_alimentos, "-", anos_max_alimentos),
+    paste0("Faixa de anos (", length(decadas_alimentos), " décadas)")),
+  c("Toneladas totais", paste(curto(sum(tot_t$total_periodo)), "t"), paste("Líder:", tot_t$Variavel[1])),
+  c("Volume total", paste(curto(sum(tot_hl$total_periodo)), "hL"), paste("Líder:", tot_hl$Variavel[1])),
+  c("Maior produção total", maior$Variavel, paste(curto(maior$total_periodo), maior$unidade))
+)
+```
+
+O açúcar lidera em toneladas, e a cerveja, em hectolitros. O último cartão destaca a cerveja pelo
+maior número, mas toneladas e hectolitros não devem ser comparados diretamente.
+
+**O mapa de calor** mostra a média e o desvio padrão (±) de cada produto por década (@fig-calor).
+Quanto mais escuro o verde, maior a média; os espaços vazios indicam falta de dados. Para acompanhar
+um produto, leia sua linha da esquerda para a direita.
+
+```{r}
+#| label: fig-calor
+#| fig-cap: "Mapa de calor de Alimentos: média e desvio padrão por década."
+#| fig-height: 5.5
+#| column: page
+
+grafico_heat_alimentos()
+```
+
+Quase todas as linhas escurecem com o tempo. Entre as décadas de 1900 e 1970, a média anual do
+açúcar sobe de **105 mil para 1,3 milhão de toneladas**. A da cerveja vai de **317 mil para 7,1
+milhões de hectolitros**. Mas o caminho não é sempre de subida: da década de 1920 para a de 1930, a
+média da cerveja cai para menos da metade.
+
+**A estatística do mapa de calor:** para cada década e produto, o app calcula as medidas abaixo. A
+cor usa o logaritmo da média, `log1p(média)`, para mostrar valores pequenos e grandes no mesmo
+gráfico. O segundo código escolhe os resultados da década de 1970. **Q1** e **Q3** são os quartis:
+cerca de metade dos valores fica entre eles. Na cerveja, por exemplo, eles são 6,5 e 7,8 milhões de
+hectolitros.
+
+```{r}
+#| label: codigo-calor
+#| eval: false
+#| code-fold: show
+#| code-summary: "Código do app: R/20_alimentos.R"
+#| code: !expr codigo_app("20_alimentos.R", c("descritiva_alimentos"))
+```
+
+```{r}
+#| label: est-calor
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+descritiva_alimentos |>
+  filter(Decada == "1970s") |>
+  select(Produto = Variavel, N = n_obs, Média = media, DP = dp, Mín = min,
+         Q1 = q1, Mediana = mediana, Q3 = q3, Máx = max)
+```
+
+A tabela no fim da aba permite consultar e baixar os dados de cada ano.
+
+### Série por década e ranking
+
+Estes gráficos ficam na aba "História, Guerras e Ranking" do painel.
+
+**A série por década** mostra como a média de cada produto mudou (@fig-alimentos). As barras
+verticais indicam o desvio padrão: quanto maiores, mais os valores variaram dentro da década. Cada
+produto tem a sua própria escala. As faixas coloridas marcam as décadas das guerras, tema da
+@sec-guerras.
+
+```{r}
+#| label: fig-alimentos
+#| fig-cap: "Série por década de Alimentos: média e desvio padrão."
+#| fig-height: 9.4
+#| column: page
+
+grafico_guerras_alimentos()
+```
+
+A partir da década de 1950, muitos produtos crescem mais rápido. Entre as décadas de 1950 e 1970, a
+média anual da cerveja passa de **1,6 para 7,1 milhões de hectolitros**. A do óleo de sementes vai de
+75 mil para 376 mil toneladas, e a da glicose, de 33 mil para 148 mil. O substituto de café segue
+outro caminho: sobe até a década de 1960 e cai na de 1970, quando os registros terminam.
+
+**A estatística da série:** o ponto é a média da década. A barra vai da média menos o desvio padrão
+até a média mais o desvio padrão. O segundo código escolhe esses valores para o açúcar. **N**
+é a quantidade de anos com dados na década.
+
+```{r}
+#| label: codigo-serie
+#| eval: false
+#| code-fold: show
+#| code-summary: "Código do app: R/20_alimentos.R"
+#| code: !expr codigo_app("20_alimentos.R", c("dados_decada_alimentos"))
+```
+
+```{r}
+#| label: est-serie
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+dados_decada_alimentos |>
+  filter(Variavel == "Açúcar") |>
+  select(Década = Decada, N = n_obs, Média = valor_decada, DP = dp_decada,
+         `Média − DP` = inferior, `Média + DP` = superior)
+```
+
+Quando o desvio padrão é maior que a média, o limite de baixo fica negativo, como no açúcar na
+década de 1890. Isso vem da conta:
+não significa que houve produção negativa.
+
+**O ranking por década** separa os produtos em toneladas e em hectolitros, para uma comparação justa
+(@fig-ranking). A posição **#1** é a do produto com o maior total na década.
+
+```{r}
+#| label: fig-ranking
+#| fig-cap: "Ranking de Alimentos por década, separado por unidade."
+#| fig-height: 6
+#| column: page
+
+grafico_ranking_alimentos("todo")
+```
+
+O **açúcar** e a **cerveja** lideram seus grupos desde a década de 1890. Nas outras posições, há
+várias trocas: a glicose e o substituto de café, por exemplo, mudam de lugar algumas vezes. No
+painel, o filtro permite escolher outros períodos. A última tabela reúne as estatísticas e pode ser
+baixada.
+
+**A estatística do ranking:** somamos a produção da década e ordenamos do maior para o menor,
+separando as unidades. O código abaixo usa o mesmo cálculo do gráfico. Como exemplo, ele
+mostra a década de 1970.
+
+```{r}
+#| label: est-ranking
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+longo_alimentos |>
+  filter(!is.na(Valor), !is.na(Decada)) |>
+  group_by(Decada, Variavel, unidade) |>
+  summarise(total_decada = sum(Valor), .groups = "drop") |>
+  group_by(Decada, unidade) |>     # só compara produtos da mesma unidade
+  mutate(posicao = rank(desc(total_decada), ties.method = "min")) |>
+  ungroup() |>
+  filter(Decada == "1970s") |>
+  arrange(desc(unidade), posicao) |>
+  transmute(Unidade = unidade, Posição = posicao, Produto = Variavel,
+            `Total na década` = round(total_decada))
+```
+
+Os alimentos contam uma história de grande crescimento, com o açúcar e a cerveja na frente. Nos
+**têxteis**, o destaque também está na mudança das fibras.
+
+## Têxtil: novas fibras e menos seda {#sec-textil}
+
+No painel, podemos escolher os anos e ver fio, tecido ou seda. A página começa em **1890**, com fio e
+tecido selecionados; usamos essas opções aqui. Há registros do total de fios desde 1900 e do total de
+tecidos desde 1921. As faixas coloridas dos gráficos marcam guerras. As duas guerras mundiais são o
+tema da @sec-guerras.
+
+### Produção de fio e tecido
+
+Estes cartões e este gráfico ficam na aba "Indústria & Guerras" do painel.
+
+**Os três cartões** mostram o total de fio no último ano, a maior queda de um ano para o outro e a
+correlação entre fio e tecido. A maior queda foi em 1944, um dos anos que veremos na @sec-guerras.
+
+```{r}
+#| label: cartoes-textil
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+# mesmos filtros com que a página abre
+tex    <- tex_textil |> filter(Year >= 1890)
+guerra <- function(p) marca_guerra_textil(p, 1890, max(tex_textil$Year), TRUE)
+
+ult_fio  <- tex |> filter(!is.na(Total_yarn)) |> slice_max(Year, n = 1)
+pior     <- variacao_textil(tex) |> slice_min(v, n = 1)
+cor_fios <- cor(tex$Total_yarn, tex$Total_textiles, use = "complete.obs")
+
+cartoes(
+  c("Fio total", paste(round(ult_fio$Total_yarn / 1000), "mil t"), paste("Em", ult_fio$Year)),
+  c("Maior queda", paste0(round(pior$v), "%"), paste("Variação em", pior$Year)),
+  c("Correlação fio × tecido", fmt_num(cor_fios, 2), "Período 1890–1985")
+)
+```
+
+**A estatística dos cartões:** a maior queda vem da variação entre dois anos seguidos:
+(valor do ano ÷ valor do ano anterior − 1) × 100. A função abaixo só compara anos seguidos. A
+correlação usa a função `cor()`, com os anos em que há dados de fio e de tecido.
+
+```{r}
+#| label: codigo-variacao
+#| eval: false
+#| code-fold: show
+#| code-summary: "Código do app: R/21_textil.R"
+#| code: !expr codigo_app("21_textil.R", c("variacao_textil"))
+```
+
+A correlação de **0,89** mostra que, em geral, anos com mais fio também têm mais tecido. **O gráfico
+de produção** mostra essa relação ao longo do tempo (@fig-textil).
+
+```{r}
+#| label: fig-textil
+#| fig-cap: "Produção anual de fio e tecido, em mil toneladas."
+#| fig-height: 4.6
+
+plot_ly(tex, x = ~Year) |>
+  add_lines(y = ~Total_yarn / 1000, name = "Fio", line = list(color = "#1F8A55")) |>
+  add_lines(y = ~Total_textiles / 1000, name = "Tecido", line = list(color = "#D99A1C")) |>
+  layout(xaxis = list(title = ""), yaxis = list(title = "Volume"),
+         legend = list(orientation = "h", y = -0.2)) |>
+  guerra() |>
+  config(displayModeBar = FALSE)
+```
+
+Apesar das oscilações, a produção termina o período em um nível mais alto. O fio passa de **119 mil
+toneladas em 1900 para 221 mil em 1985**. Seu maior valor é de 254 mil, em 1969. O tecido cresce
+ainda mais: vai de **94 mil toneladas em 1921 para 226 mil em 1985**. A tabela abaixo do gráfico, no
+painel, mostra todos os valores do período escolhido.
+
+**A estatística do gráfico:** o código resume a produção anual. A média é de **186 mil toneladas** de
+fio e de **147 mil** de tecido. Como usamos todos os anos disponíveis de cada item, os períodos são
+diferentes: o fio começa em 1900, e o tecido, em 1921.
+
+```{r}
+#| label: est-textil
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+tex |>
+  select(Fio = Total_yarn, Tecido = Total_textiles) |>
+  pivot_longer(everything(), names_to = "Item", values_to = "t") |>
+  filter(!is.na(t)) |>
+  mutate(t = t / 1000) |>
+  group_by(Item) |>
+  summarise(N = n(), Média = mean(t), Mediana = median(t), DP = sd(t),
+            `CV (%)` = sd(t) / mean(t) * 100, Mínimo = min(t), Máximo = max(t))
+```
+
+### Fibras e substituição
+
+**Os dois cartões** desta aba destacam o pico do algodão e o da seda.
+
+```{r}
+#| label: cartoes-fibras
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+pico_alg  <- tex |> filter(!is.na(Cotton_yarn), !is.na(Total_yarn)) |>
+  slice_max(Cotton_yarn / Total_yarn, n = 1)
+pico_seda <- tex |> slice_max(Raw_silk, n = 1)
+
+cartoes(
+  c("Pico do algodão", paste0(round(pico_alg$Cotton_yarn / pico_alg$Total_yarn * 100), "%"),
+    paste("Do fio total em", pico_alg$Year)),
+  c("Pico da seda", paste(fmt_num(pico_seda$Raw_silk, 0), "t"), paste("Em", pico_seda$Year))
+)
+```
+
+O pico do algodão exige cuidado: os **99% de 1934** não incluem o algodão em flocos, que só passa a
+ter registro em 1936.
+
+**A composição do fio** mostra quanto cada tipo representa no total (@fig-fibras). "Flock" é o fio
+de algodão em flocos, e "Outras" reúne outras fibras e misturas. É melhor comparar os três tipos a
+partir de 1936, quando todos têm registro.
+
+```{r}
+#| label: fig-fibras
+#| fig-cap: "Composição do fio por tipo de fibra (%)."
+#| fig-height: 4.4
+
+composicao <- tex |>
+  filter(!is.na(Total_yarn), Total_yarn > 0) |>
+  transmute(Year,
+            Algodão = Cotton_yarn / Total_yarn * 100,
+            Flock   = Flock_yarn  / Total_yarn * 100,
+            Outras  = Other_yarn  / Total_yarn * 100) |>
+  pivot_longer(-Year, names_to = "Fibra", values_to = "Pct")
+
+plot_ly(composicao, x = ~Year, y = ~Pct, color = ~Fibra, type = "scatter", mode = "lines",
+        stackgroup = "one", groupnorm = "percent",
+        colors = c("Algodão" = "#1F8A55", "Flock" = "#D99A1C", "Outras" = "#992028")) |>
+  layout(xaxis = list(title = ""), yaxis = list(title = "%", ticksuffix = "%"),
+         legend = list(orientation = "h", y = -0.2)) |>
+  guerra() |>
+  config(displayModeBar = FALSE)
+```
+
+O algodão é o principal tipo de fio na maior parte do período, mas sua participação muda bastante.
+Comparando o começo e o fim, ele passa de **82% do total em 1936 para 73% em 1985**. O grande avanço
+é o das **outras fibras e misturas**, que sobem de menos de 1% para **22%**. Já o fio de algodão em
+flocos cai de 17% para 5%.
+
+**A estatística da composição:** dividimos cada tipo de fio pelo total e multiplicamos por 100. Essa
+conta está em "Ver código", acima do gráfico. O código abaixo compara 1936 e 1985. A
+diferença aparece em **pontos percentuais (p.p.)**: a porcentagem final menos a inicial. As outras
+fibras, por exemplo, ganham 21,7 p.p.
+
+```{r}
+#| label: est-fibras
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+composicao |>
+  filter(Year %in% c(1936, 1985)) |>
+  pivot_wider(names_from = Year, values_from = Pct) |>
+  transmute(Fibra, `1936 (%)` = `1936`, `1985 (%)` = `1985`,
+            `Diferença (p.p.)` = `1985` - `1936`)
+```
+
+**O gráfico de algodão e seda** usa um eixo para cada produto (@fig-seda). O da esquerda mostra o fio
+de algodão, em mil toneladas; o da direita mostra a seda, em toneladas e em escala logarítmica. Por
+isso, devemos comparar os **momentos de subida e queda**, e não a altura das linhas. O gráfico usa
+apenas os anos em que há dados dos dois produtos.
+
+```{r}
+#| label: fig-seda
+#| fig-cap: "Fio de algodão (eixo da esquerda) e seda crua (eixo da direita, em escala logarítmica)."
+#| fig-height: 4.4
+
+tex |>
+  filter(!is.na(Cotton_yarn), !is.na(Raw_silk)) |>
+  plot_ly(x = ~Year) |>
+  add_lines(y = ~Cotton_yarn / 1000, name = "Algodão",
+            line = list(color = "#1F8A55"), yaxis = "y") |>
+  add_lines(y = ~Raw_silk, name = "Seda",
+            line = list(color = "#992028", dash = "dot"), yaxis = "y2") |>
+  layout(xaxis  = list(title = ""),
+         yaxis  = list(title = "Algodão (mil t)"),
+         yaxis2 = list(title = "Seda (t) log", overlaying = "y", side = "right", type = "log"),
+         margin = list(r = 70),   # espaço para o eixo da direita
+         legend = list(orientation = "h", y = -0.2)) |>
+  guerra() |>
+  config(displayModeBar = FALSE)
+```
+
+Aqui, os dois produtos seguem caminhos diferentes. O algodão tem subidas e descidas, mas continua
+importante. A seda diminui muito ao longo do tempo: seu pico é em **1907 (6.173 t)**, antes do
+período deste gráfico, e ela chega a apenas **38 t em 1976**, seu último registro. A tabela completa
+também aparece nesta aba.
+
+**A estatística do gráfico:** o código usa os mesmos anos do gráfico. Como os dois produtos têm
+tamanhos muito diferentes, o **CV** ajuda a comparar a variação: quanto maior, mais os valores mudam
+em relação à média. Ele é de **77%** na seda e de **38%** no fio de algodão. Ou seja, em relação à
+média, a seda variou mais.
+
+```{r}
+#| label: est-seda
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+tex |>
+  filter(!is.na(Cotton_yarn), !is.na(Raw_silk)) |>
+  select(`Fio de algodão` = Cotton_yarn, `Seda crua` = Raw_silk) |>
+  pivot_longer(everything(), names_to = "Produto", values_to = "t") |>
+  group_by(Produto) |>
+  summarise(N = n(), Média = mean(t), Mediana = median(t), DP = sd(t),
+            `CV (%)` = sd(t) / mean(t) * 100)
+```
+
+Os têxteis mostram que um setor pode crescer e, ao mesmo tempo, mudar o que produz. No
+**transporte**, também vemos uma grande mudança, agora no tamanho dos navios e no número de carros.
+
+## Transporte: do navio ao automóvel {#sec-transporte}
+
+Esta página também tem duas abas: uma acompanha os navios, e a outra, os trens e os veículos a
+motor.
+
+### Construção naval
+
+Podemos escolher o número de navios lançados, a tonelagem bruta ou o tamanho médio, que no painel
+aparece como "peso médio". A página abre com o número de navios. **Os cartões** mostram o ano de
+pico, o valor nesse ano e a média do período.
+
+```{r}
+#| label: cartoes-navios
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+# mesmos filtros com que a página abre
+navios <- navios_transporte |>
+  mutate(valor = Ships_launched, suave = media_movel_transporte(valor, 5))
+pico <- navios |> slice_max(valor, n = 1)
+
+cartoes(
+  c("Ano de pico", pico$Year, ""),
+  c("Valor no pico", fmt_transporte(pico$valor), "navios lançados"),
+  c("Média no período", fmt_transporte(mean(navios$valor)), "navios por ano")
+)
+```
+
+**No gráfico**, a linha clara mostra cada ano, e a escura, a média móvel de cinco anos
+(@fig-navios).
+
+```{r}
+#| label: fig-navios
+#| fig-cap: "Navios lançados por ano (linha clara) e média móvel de cinco anos (linha escura)."
+#| fig-height: 4.2
+
+g <- ggplot(navios, aes(Year, valor)) +
+  camada_guerras_transporte(c(1861, 1985)) +
+  geom_line(aes(text = paste0("Ano: ", Year, "<br>Navios lançados por ano: ", fmt_transporte(valor)),
+                group = 1),
+            colour = "#9DB8A8", linewidth = 0.6) +
+  geom_line(aes(y = suave, group = 1,
+                text = paste0("Ano: ", Year, "<br>Média móvel (5 anos): ", fmt_transporte(suave))),
+            colour = cores_transporte[["verde_escuro"]], linewidth = 1.2) +
+  scale_y_continuous(labels = rotulo_num_transporte) +
+  scale_x_continuous(breaks = scales::pretty_breaks(8)) +
+  coord_cartesian(xlim = c(1861, 1985)) +
+  labs(x = NULL, y = "Navios lançados por ano") +
+  tema_transporte()
+
+ggplotly(g, tooltip = "text") |> config(displaylogo = FALSE)
+```
+
+**A estatística dos navios:** a média móvel de cinco anos usa o próprio ano, os dois anteriores e os
+dois seguintes. Por isso, ela não aparece nos dois primeiros nem nos dois últimos anos. O tamanho
+médio é a tonelagem dividida pelo número de navios. O segundo código resume as três medidas
+que podemos escolher no painel.
+
+```{r}
+#| label: codigo-navios
+#| eval: false
+#| code-fold: show
+#| code-summary: "Código do app: R/22_transporte.R"
+#| code: !expr codigo_app("22_transporte.R", c("navios_transporte", "media_movel_transporte"))
+```
+
+```{r}
+#| label: est-navios
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+navios_transporte |>
+  select(`Navios lançados` = Ships_launched, `Tonelagem bruta` = Ships_weight,
+         `Tonelagem bruta média por navio` = peso_medio) |>
+  pivot_longer(everything(), names_to = "Medida", values_to = "valor") |>
+  filter(!is.na(valor)) |>
+  group_by(Medida) |>
+  summarise(N = n(), Média = mean(valor), Mediana = median(valor), DP = sd(valor),
+            Mínimo = min(valor), Máximo = max(valor))
+```
+
+Na tonelagem média por navio, primeiro calculamos o valor de cada ano e depois fazemos a média dos
+anos. Na tabela por década, abaixo, dividimos a tonelagem total da década pelo total de navios. Por
+isso, as duas contas podem dar resultados diferentes.
+
+Olhando só o número de navios, parece que a construção naval encolheu. Mas o tamanho conta outra
+parte da história. Na tabela do painel, a opção "Resumo por década" ajuda a ver essa mudança; a
+@tbl-navios mostra quatro décadas.
+
+```{r}
+#| label: tbl-navios
+#| tbl-cap: "Quatro décadas da tabela \"Resumo por década\" da página Transporte."
+
+navios_transporte |>
+  filter(decada %in% c(1870, 1900, 1950, 1970)) |>
+  group_by(Década = paste0(decada, "s")) |>
+  summarise(`Navios lançados`      = sum(Ships_launched),
+            `Tonelagem bruta (t)`  = sum(Ships_weight),
+            `Peso médio (t/navio)` = `Tonelagem bruta (t)` / `Navios lançados`) |>
+  mutate(across(2:3, \(x) fmt_transporte(x)),
+         `Peso médio (t/navio)` = fmt_transporte(`Peso médio (t/navio)`, 1)) |>
+  knitr::kable(align = "lrrr")
+```
+
+Em 1865, cada navio tinha, em média, **64 toneladas brutas**. Em **1972**, foram lançados apenas 78,
+com média de **14,7 mil** cada. Nesse ano, a tonelagem bruta total chegou ao recorde de 1,15 milhão.
+Eram **menos navios, mas muito maiores**. O tamanho médio teve altos e baixos; não cresceu todos os
+anos.
+
+### Ferrovia e motorização
+
+Aqui, comparamos seis tipos de veículo, que têm quantidades muito diferentes. Por isso, o painel
+começa com um **índice em que 100 é a média de cada tipo no período escolhido** (@fig-veiculos). Um
+valor de 200, por exemplo, é o dobro da média daquele tipo. Também podemos ver os valores originais
+ou a participação de cada tipo.
+
+```{r}
+#| label: fig-veiculos
+#| fig-cap: "Seis tipos de veículo, de 1905 a 1985 (100 = média de cada tipo no período)."
+#| fig-height: 5.6
+
+veic <- veiculos_transporte |>
+  filter(Year >= 1905, Year <= 1985) |>
+  group_by(tipo) |>
+  mutate(valor = qtd / mean(qtd, na.rm = TRUE) * 100) |>
+  ungroup()
+
+g <- ggplot(veic, aes(Year, valor, colour = tipo, group = tipo)) +
+  camada_guerras_transporte(c(1905, 1985)) +
+  geom_line(aes(text = paste0(tipo, "<br>Ano: ", Year, "<br>", fmt_transporte(valor, 1))),
+            linewidth = 1) +
+  scale_colour_manual(values = cores_tipos_transporte) +
+  scale_y_continuous(labels = rotulo_num_transporte) +
+  scale_x_continuous(breaks = scales::pretty_breaks(8)) +
+  coord_cartesian(xlim = c(1905, 1985)) +
+  labs(x = NULL, y = "Índice (100 = média do período)") +
+  tema_transporte()
+
+ggplotly(g, tooltip = "text") |>
+  layout(legend = list(orientation = "h", y = -0.15)) |>
+  config(displaylogo = FALSE)
+```
+
+São muitas linhas. Para ver melhor, clique na legenda para esconder ou mostrar um tipo e comece
+comparando as **locomotivas a vapor e elétricas** com os **carros de passeio**.
+
+**A estatística do índice:** para cada tipo, dividimos o valor do ano pela média do período e
+multiplicamos por 100. Essa conta está em "Ver código", acima do gráfico. O código abaixo
+calcula a média, o desvio padrão e o maior valor de cada tipo. **N** é a quantidade de anos com
+dados. Em 1973, por exemplo, os carros de passeio chegam a um índice de **290**, quase três vezes a
+sua média.
+
+```{r}
+#| label: est-veiculos
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+veic |>
+  filter(!is.na(qtd)) |>
+  group_by(Tipo = tipo) |>
+  summarise(N = n(), Média = mean(qtd), DP = sd(qtd), `Maior valor` = max(qtd),
+            `Ano do maior valor` = Year[which.max(qtd)], `Índice nesse ano` = max(valor))
+```
+
+As locomotivas a vapor e elétricas têm seu maior valor em **1907 (475)** e chegam a 25 em 1980, seu
+último registro. Os automóveis seguem outro caminho. Em 1925, eram **45,8 mil**. Em 1950, já eram
+cerca de 100 mil e, em 1960, quase 600 mil. O pico chega em **1973, com 1,8 milhão**, cerca de 40
+vezes o número de 1925. Depois, o número cai um pouco, mas continua alto: em 1985, é de 1,4 milhão.
+
+Nem todos os trens diminuem. As automotrizes e locomotivas elétricas, assim como as carruagens e
+reboques, têm seus maiores valores em 1984. E lembramos: os números dos trens mostram os veículos
+que a ferrovia possuía, e não quantos foram fabricados.
+
+No transporte, os navios ficaram maiores e os carros ganharam espaço. Agora que conhecemos a
+evolução geral dos três setores, podemos olhar para um momento especial: **as duas guerras
+mundiais**.
+
+## Análise: as duas guerras mundiais {#sec-guerras}
+
+Até aqui, vimos a evolução geral de cada setor. Agora, juntamos **alimentos, têxteis e transporte**
+para responder à segunda pergunta: *o que aconteceu com a produção durante as guerras?*
+
+A Itália participou das guerras entre **1915 e 1918** e entre **1940 e 1945**. Para mostrar também o
+antes e o depois, o painel analisa os períodos de **1914 a 1919** e de **1938 a 1948**.
+
+Como os produtos são muito diferentes, usamos índices. O primeiro ano de cada período vale 100:
+**1914** na Primeira Guerra e **1938** na Segunda. Assim, 80 significa 20% abaixo desse ano, e 120,
+20% acima. Quando usamos outra base, avisamos no texto.
+
+### Primeira Guerra Mundial (1914–1919)
+
+**O mapa de calor** mostra cada item, ano a ano (@fig-g1-calor). Verde indica um valor acima da
+base, e vermelho, abaixo. O óleo de sementes é a exceção: sua base é 1916, o primeiro ano com dados.
+As cores vão até 200; valores maiores usam o mesmo verde escuro.
+
+```{r}
+#| label: fig-g1-calor
+#| fig-cap: "Mapa de calor da Primeira Guerra (1914 = 100; óleo de sementes: 1916 = 100)."
+#| fig-height: 5
+
+g1_calor_analise()
+```
+
+Os **navios lançados** caem de 100 para 5 em 1917 e chegam só a 10 em 1919. Mesmo assim, a
+tonelagem bruta chega a **206** em 1919. De novo, vemos menos navios, mas bem maiores.
+
+**A estatística do mapa de calor:** dividimos o valor de cada ano pelo primeiro valor registrado no
+período e multiplicamos por 100. O primeiro código é o cálculo do app, e o segundo organiza
+os índices por item e por ano.
+
+```{r}
+#| label: codigo-indice-guerra
+#| eval: false
+#| code-fold: show
+#| code-summary: "Código do app: R/30_analise.R"
+#| code: !expr codigo_app("30_analise.R", c("indexar_analise"))
+```
+
+```{r}
+#| label: est-g1
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+indice_g1 <- indexar_analise(guerras_analise$g1$dados)
+
+indice_g1 |>
+  arrange(Year) |>
+  select(Item = nome, Year, indice) |>
+  pivot_wider(names_from = Year, values_from = indice)
+```
+
+**O radar** compara seis itens em 1914, 1917 e 1919 (@fig-g1-radar). Quanto mais longe do centro,
+maior o índice.
+
+```{r}
+#| label: fig-g1-radar
+#| fig-cap: "Radar da Primeira Guerra: seis itens em 1914, 1917 e 1919 (1914 = 100)."
+#| fig-height: 5
+
+g1_radar_analise()
+```
+
+Em 1917, os seis itens estavam abaixo de 1914. Em 1919, **açúcar, cerveja, glicose e tonelagem dos
+navios** já tinham superado esse nível. A recuperação não foi igual para todos: a seda ainda estava
+em 48, e os fios, em 94.
+
+**A estatística do radar:** o índice menos 100 mostra a variação em relação a 1914, em porcentagem.
+Um número negativo indica queda. Em 1919, por exemplo, a cerveja estava 81% acima de 1914, e a seda,
+52% abaixo.
+
+```{r}
+#| label: est-radar
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+indice_g1 |>
+  filter(Year %in% c(1917, 1919),
+         nome %in% c("Açúcar", "Cerveja", "Glicose", "Seda crua", "Fios (total)",
+                     "Tonelagem dos navios")) |>
+  transmute(Item = nome, coluna = paste(Year, "(%)"), variacao = indice - 100) |>
+  pivot_wider(names_from = coluna, values_from = variacao)
+```
+
+**O gráfico do pior ao melhor ano** mostra quanto cada item oscilou e onde estava em 1919
+(@fig-g1-halteres). Quanto maior a distância entre os pontos vermelho e verde, maior a variação. A
+escala é logarítmica, para mostrar variações muito diferentes no mesmo gráfico.
+
+```{r}
+#| label: fig-g1-halteres
+#| fig-cap: "Do pior ao melhor ano na Primeira Guerra, com 1919 em destaque (1914 = 100; óleo de sementes: 1916 = 100)."
+#| fig-height: 5
+
+g1_halteres_analise()
+```
+
+O menor índice de todos é o dos navios lançados. Já as carruagens e reboques vão de 926, em 1915, a
+26, em 1918.
+
+**A estatística do pior ao melhor ano:** para cada item, buscamos o menor, o maior e o último índice.
+A **amplitude** é o maior menos o menor: quanto maior, mais o item oscilou. A maior é a
+das carruagens e reboques: 900 pontos.
+
+```{r}
+#| label: est-halteres
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+indice_g1 |>
+  group_by(Item = nome) |>
+  summarise(Menor = min(indice), `Ano do menor` = Year[which.min(indice)],
+            Maior = max(indice), `Ano do maior` = Year[which.max(indice)],
+            Amplitude = Maior - Menor, `Em 1919` = last(indice)) |>
+  arrange(desc(Amplitude))
+```
+
+Por fim, a @tbl-guerra1 compara os valores de 1914 e 1919.
+
+```{r}
+#| label: tbl-guerra1
+#| tbl-cap: "Tabela da Primeira Guerra: valores de 1914 e 1919, nas unidades originais."
+
+tabela_guerra_analise(guerras_analise$g1$dados, c(1914, 1919))
+```
+
+**A estatística da tabela:** a variação é (valor final ÷ valor inicial − 1) × 100. O código
+conta quantos itens subiram e caíram em cada setor e calcula a mediana das variações. Usamos a
+mediana porque ela é menos afetada por valores muito altos ou muito baixos. Entre 1914 e 1919,
+subiram 4 dos 6 itens de alimentos, 3 dos 5 de transporte e nenhum dos 2 de têxteis.
+
+```{r}
+#| label: est-var1
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+resumo_variacao <- function(dados, inicio, fim) {
+  dados |>
+    filter(Year %in% c(inicio, fim)) |>
+    group_by(setor, nome) |>
+    summarise(antes = producao[Year == inicio], depois = producao[Year == fim], .groups = "drop") |>
+    filter(!is.na(antes), antes > 0, !is.na(depois)) |>
+    mutate(variacao = (depois / antes - 1) * 100) |>
+    group_by(Setor = setor) |>
+    summarise(Itens = n(), Subiram = sum(variacao > 0), Caíram = sum(variacao < 0),
+              `Mediana da variação (%)` = median(variacao))
+}
+
+resumo_variacao(guerras_analise$g1$dados, 1914, 1919)
+```
+
+**Resumindo a Primeira Guerra em cada setor:**
+
+- **Alimentos:** em 1917, açúcar, cerveja e glicose estavam abaixo de 1914. Em 1919, os três já
+  tinham superado esse nível. Mas nem tudo voltou: o substituto de café terminou em 58;
+- **Têxteis:** o fio subiu de 166 mil toneladas em 1914 para 253 mil em 1915. Depois, caiu para 113
+  mil em 1918. Em 1919, com 155 mil, ainda estava um pouco abaixo de 1914. A seda caiu para menos da
+  metade, e ainda não havia registro do total de tecidos;
+- **Transporte:** foram lançados 168 navios em 1914, 8 em 1917 e 17 em 1919. Mesmo com menos navios,
+  a tonelagem bruta de 1919 foi cerca do dobro da de 1914.
+
+### Segunda Guerra Mundial (1938–1948)
+
+**As colunas** comparam cinco itens em três momentos: 1938, 1944 e 1948 (@fig-g2-colunas).
+
+```{r}
+#| label: fig-g2-colunas
+#| fig-cap: "Colunas da Segunda Guerra: cinco itens em 1938, 1944 e 1948 (1938 = 100)."
+#| fig-height: 4.4
+
+g2_colunas_analise()
+```
+
+Em 1944, os cinco itens estavam bem abaixo de 1938. Os **automóveis** tinham apenas 3% do nível de
+1938, e os **fios**, 9%. Em 1948, quatro dos cinco já estavam acima de 100. A exceção eram os
+automóveis, em 73.
+
+**A estatística das colunas:** o cálculo é o mesmo, agora com 1938 = 100. O código calcula a
+altura de cada coluna.
+
+```{r}
+#| label: est-colunas
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+guerras_analise$g2$dados |>
+  filter(nome %in% c("Açúcar", "Cerveja", "Fios (total)", "Tonelagem dos navios",
+                     "Automóveis de passeio")) |>
+  group_by(nome) |>
+  mutate(indice = producao / producao[Year == 1938] * 100) |>
+  ungroup() |>
+  filter(Year %in% c(1938, 1944, 1948)) |>
+  select(Item = nome, Year, indice) |>
+  pivot_wider(names_from = Year, values_from = indice)
+```
+
+**O gráfico de fios por tipo** mostra a queda mais de perto (@fig-g2-fios). Cada cor é um tipo de
+fio, e a altura total é a soma dos três.
+
+```{r}
+#| label: fig-g2-fios
+#| fig-cap: "Produção de fios por tipo entre 1938 e 1948, em toneladas."
+#| fig-height: 4.4
+
+g2_area_analise()
+```
+
+Aqui aparece uma troca entre os fios. Entre 1938 e 1941, o fio de algodão cai de 135 mil para 26 mil
+toneladas. Já o fio de algodão em flocos **sobe de 35 mil para 82 mil**, o seu recorde. Depois, o
+fio em flocos também cai. Em **1944**, o fio de algodão chega a apenas **711 toneladas**, só 4% do
+total de fios. A volta é rápida: são **123 mil toneladas em 1946** e, em 1948, o algodão já
+representa 93% do total.
+
+**A estatística dos fios:** em cada ano, somamos os três tipos e calculamos a participação do
+algodão.
+
+```{r}
+#| label: est-fios
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+guerras_analise$g2$dados |>
+  filter(produto %in% c("Cotton_yarn", "Flock_yarn", "Other_yarn"),
+         Year %in% c(1938, 1941, 1944, 1946, 1948)) |>
+  select(Ano = Year, produto, producao) |>
+  pivot_wider(names_from = produto, values_from = producao) |>
+  mutate(Total = Cotton_yarn + Flock_yarn + Other_yarn) |>
+  transmute(Ano, Algodão = Cotton_yarn, `Algodão em flocos` = Flock_yarn,
+            `Outras fibras` = Other_yarn, Total,
+            `Algodão (%)` = Cotton_yarn / Total * 100)
+```
+
+A @tbl-guerra2 compara 1938, 1944 e 1948. A variação é calculada entre 1938 e 1948.
+
+```{r}
+#| label: tbl-guerra2
+#| tbl-cap: "Tabela da Segunda Guerra: valores de 1938, 1944 e 1948, nas unidades originais."
+
+tabela_guerra_analise(guerras_analise$g2$dados, c(1938, 1944, 1948))
+```
+
+**A estatística da tabela:** usamos a mesma conta da Primeira Guerra, agora entre 1938 e 1948.
+Subiram 5 dos 7 itens de alimentos, 5 dos 8 de transporte e 5 dos 9 de têxteis. Nos têxteis, a contagem inclui os totais de fio e de tecido e também cada tipo. Por
+isso, esses itens não são independentes.
+
+```{r}
+#| label: est-var2
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+resumo_variacao(guerras_analise$g2$dados, 1938, 1948)
+```
+
+**Resumindo a Segunda Guerra em cada setor:**
+
+- **Alimentos:** o volume aproximado do setor caiu de 580 mil toneladas em 1938 para 145 mil
+  em 1945. O açúcar foi de 370 mil toneladas para apenas 18 mil, mas voltou a 410 mil em 1948. O
+  substituto de café teve outro caminho: em 1941, era quase três vezes maior do que em 1938, mas
+  depois também caiu. Não há dados de alimentos para 1943;
+- **Têxteis:** somando fios, tecidos e seda, o volume caiu de 316 mil toneladas em 1938 para 27 mil
+  em 1945. O total de fios foi de 178 mil para menos de 10 mil toneladas e, em 1948, já era de 189
+  mil, acima de 1938. A maior queda anual do fio foi de 66%, em 1944;
+- **Transporte:** os automóveis caíram de 59 mil em 1938 para 1,8 mil em 1944. Em 1948, ainda
+  estavam abaixo do nível de 1938, que só superaram em 1949. A tonelagem dos navios caiu para 18% do
+  nível de 1938, em 1944, mas, em 1948, já estava 9% acima dele.
+
+### Colocando as duas guerras lado a lado
+
+O painel mostra cada guerra em uma aba. Para compará-las, buscamos o menor índice de cada
+item durante a participação italiana. Esta comparação aparece somente no relatório e usa os mesmos
+dados e o mesmo cálculo da página Análise.
+
+```{r}
+#| label: est-comparacao
+#| output: false
+#| code-fold: show
+#| code-summary: "Código da estatística"
+
+itens <- c("Açúcar", "Cerveja", "Glicose", "Seda crua", "Fios (total)",
+           "Navios lançados", "Tonelagem dos navios")
+
+menor_indice <- function(guerra) {
+  indexar_analise(guerra$dados) |>
+    filter(nome %in% itens, Year >= guerra$italia[1], Year <= guerra$italia[2]) |>
+    group_by(nome) |>
+    slice_min(indice, n = 1, with_ties = FALSE) |>
+    ungroup() |>
+    transmute(nome, texto = paste0(fmt_num(indice, 0), " (", Year, ")"))
+}
+
+inner_join(menor_indice(guerras_analise$g1), menor_indice(guerras_analise$g2), by = "nome") |>
+  arrange(match(nome, itens)) |>
+  rename(Item = nome, `Primeira Guerra` = texto.x, `Segunda Guerra` = texto.y)
+```
+
+Na maioria dos itens, **a queda foi maior na Segunda Guerra**. No açúcar, o menor índice foi 62 na
+Primeira e 5 na Segunda. Nos fios, foi 68 e 6. Há uma exceção clara: o número de navios lançados caiu
+mais na Primeira Guerra. Na glicose, as quedas foram quase iguais. Os produtos passaram pelas
+guerras de formas diferentes, e cada um se recuperou no seu ritmo.
+
 
 # Conclusão {#sec-conclusao}
 
-[**Instrução**: Sintetize os principais achados, retomando os objetivos enunciados na @sec-intro. 
-Não apresente resultados novos aqui — apenas interprete e contextualize o que foi encontrado.]
+Começamos com duas perguntas. Depois de percorrer o painel, chegamos a estas respostas.
 
-Este trabalho apresentou uma análise estatística de [**tema**], com base em um conjunto de 
-dados contendo `r n_obs` observações. Os principais achados foram:
+**Como a produção mudou?** Cada setor seguiu um caminho:
 
-- [Achado 1 — com referência à seção ou figura correspondente, ex.: conforme @fig-boxplot];
-- [Achado 2];
-- [Achado 3].
+- Nos **alimentos**, o crescimento foi o maior, com destaque para o açúcar e a cerveja
+  (@sec-alimentos);
+- Nos **têxteis**, o fio e o tecido terminaram o período em níveis mais altos. Outras fibras
+  ganharam espaço, e a seda quase desapareceu dos registros (@sec-textil);
+- No **transporte**, o grande destaque foi o crescimento dos automóveis. Nos anos 1970, havia menos
+  navios lançados do que um século antes, mas eles eram muito maiores (@sec-transporte).
 
-[Limitações do estudo e sugestões para trabalhos futuros, se pertinente.]
+**E nas guerras?** A queda foi maior na **Segunda Guerra** para a maioria dos itens comparados. Em
+1948, quatro dos cinco itens em destaque já superavam o nível de 1938. Os automóveis passaram esse
+nível em 1949 (@sec-guerras).
+
+Em uma frase: **a indústria cresceu muito, sofreu fortes quedas na Segunda Guerra e mudou o que
+produzia.**
+
+## Cuidados ao interpretar os dados
+
+- **As séries não cobrem os mesmos anos.** A própria fonte avisa que elas não formam uma história
+  completa e uniforme da indústria italiana [@TidyTuesday2026]. Os resultados valem para os produtos
+  registrados, e não para toda a indústria.
+- **O fim dos dados de alimentos exige atenção.** A série de sucedâneo de café termina em 1972; as
+  de óleo e álcool de 1ª categoria, em 1981; as de glicose, álcool de 2ª categoria e cerveja,
+  em 1983. Por isso, parte da queda do total nos anos 1980 vem da falta de dados. Mas houve também uma
+  queda real do açúcar, de 2,0 para 1,2 milhão de toneladas entre 1981 e 1982.
+- **As toneladas do Panorama são aproximadas.** Elas misturam peso, volumes convertidos e tamanho de
+  navios. A comparação entre setores mostra uma ideia geral, e não um peso exato.
+- **Uma década pode ter poucos anos com dados.** Isso acontece na década de 1980, por exemplo. O
+  total de uma década incompleta não deve ser comparado diretamente com o de uma década completa.
+- **Os dados mostram o que mudou, mas não provam o motivo.** Uma queda durante a guerra não permite,
+  sozinha, saber quanto dela foi causado pelo conflito.
+
+Um próximo passo seria juntar dados de população, comércio e renda para entender melhor por que
+essas mudanças aconteceram.
 
 ::: {.callout-note}
 # Declaração de Uso de Inteligência Artificial
 
-Este trabalho utilizou ferramentas de inteligência artificial (IA) como auxílio no processo de elaboração. 
-Especificamente, [**descreva aqui**: ex. "o assistente Claude (Anthropic) foi utilizado para revisão 
-gramatical e sugestões de estrutura textual"]. Todas as análises estatísticas, interpretações dos 
-resultados e conclusões são de responsabilidade exclusiva dos autores. O uso de IA foi restrito a 
-[**descreva a limitação**: ex. "apoio na escrita e formatação, não na condução das análises"]. 
-Os autores declaram que revisaram criticamente todo o conteúdo gerado com auxílio de IA.
+Este trabalho utilizou ferramentas de inteligência artificial (IA) como auxílio no processo de elaboração.
+Especificamente, o assistente Claude (Anthropic) foi utilizado como apoio na programação do painel
+interativo (organização do código, gráficos e estilo visual), nos cálculos e na redação do texto deste
+relatório. Todas as análises estatísticas, interpretações dos resultados e conclusões são de
+responsabilidade exclusiva dos autores. Os autores declaram que revisaram criticamente todo o conteúdo
+gerado com auxílio de IA.
 :::
 
 ---
@@ -320,4 +1504,3 @@ Os autores declaram que revisaram criticamente todo o conteúdo gerado com auxí
 
 ::: {#refs}
 :::
-
