@@ -1,6 +1,6 @@
 # A indústria italiana de 1861 a 1985
 
-Trabalho final da disciplina CE302 – Elementos de Programação para Estatística, do Departamento de
+Trabalho final da disciplina CE302, Elementos de Programação para Estatística, do Departamento de
 Estatística da Universidade Federal do Paraná (UFPR).
 
 ## Apresentação
@@ -28,11 +28,11 @@ edição de 5 de maio de 2026.
 
 | Arquivo | Conteúdo | Período |
 |---|---|---|
-| `dados/food_beverages.csv` | Alimentos e bebidas | 1871–1985 |
-| `dados/textiles.csv` | Fios, tecidos e seda | 1863–1985 |
-| `dados/transport.csv` | Navios, veículos ferroviários, automóveis e outros veículos | 1861–1985 |
-| `analise/dados/guerra_1914_1919.csv` | Dados para a análise da Primeira Guerra Mundial | 1914–1919 |
-| `analise/dados/guerra_1938_1948.csv` | Dados para a análise da Segunda Guerra Mundial | 1938–1948 |
+| `dados/food_beverages.csv` | Alimentos e bebidas | 1871 a 1985 |
+| `dados/textiles.csv` | Fios, tecidos e seda | 1863 a 1985 |
+| `dados/transport.csv` | Navios, veículos ferroviários, automóveis e outros veículos | 1861 a 1985 |
+| `analise/dados/guerra_1914_1919.csv` | Dados para a análise da Primeira Guerra Mundial | 1914 a 1919 |
+| `analise/dados/guerra_1938_1948.csv` | Dados para a análise da Segunda Guerra Mundial | 1938 a 1948 |
 
 Os dois últimos arquivos foram preparados a partir de uma planilha do grupo, conforme descrito na
 [documentação da análise](analise/README.md).
@@ -48,13 +48,16 @@ média do período.
 
 ## Principais resultados
 
-- O setor de alimentos apresentou o maior índice de crescimento, com destaque para o açúcar e a
-  cerveja.
-- No setor têxtil, outras fibras ganharam participação, e a produção registrada de seda diminuiu
-  muito.
-- No setor de transporte, foram lançados menos navios nos anos 1970 do que nos anos 1870, mas eles
-  eram, em média, muito maiores. O número de automóveis também cresceu.
-- Na maioria dos itens comparados, a queda foi maior na Segunda Guerra Mundial do que na Primeira.
+O setor de alimentos apresentou o maior índice de crescimento, com destaque para o açúcar e a
+cerveja.
+
+No setor têxtil, outras fibras ganharam participação, e a produção registrada de seda diminuiu
+muito.
+
+No setor de transporte, foram lançados menos navios nos anos 1970 do que nos anos 1870, mas eles
+eram, em média, muito maiores. O número de automóveis também cresceu.
+
+Na maioria dos itens comparados, a queda foi maior na Segunda Guerra Mundial do que na Primeira.
 
 ## Painel interativo
 
@@ -112,11 +115,9 @@ permanecer na pasta `Relatório em quarto - template`.
 O formato HTML é o recomendado, pois mantém os gráficos interativos. Para obter uma versão em PDF,
 abra o HTML no navegador, utilize a opção de imprimir e salvar como PDF e confira o resultado.
 
-O relatório apresenta três tipos de bloco de código:
-
-- "Ver código": mostra como um gráfico ou uma tabela foi elaborado;
-- "Código do app": mostra o cálculo original utilizado no painel;
-- "Código da estatística": mostra os cálculos realizados no relatório.
+O relatório apresenta três tipos de bloco de código. "Ver código" mostra como um gráfico ou uma
+tabela foi elaborado. "Código do app" mostra o cálculo original utilizado no painel. "Código da
+estatística" mostra os cálculos realizados no relatório.
 
 ## Organização do projeto
 
@@ -150,26 +151,26 @@ painel nem para gerar o relatório.
 
 ## Limitações
 
-- Os períodos disponíveis variam entre os produtos, e algumas séries têm anos sem dados. A ausência
-  de registro não significa ausência de produção.
-- As toneladas apresentadas no Panorama são aproximadas, pois alguns produtos tiveram suas unidades
-  convertidas. No transporte, o total inclui apenas a tonelagem bruta dos navios, que mede seu
-  tamanho, e não seu peso.
-- Os dados ferroviários representam os veículos pertencentes à ferrovia italiana, e não a quantidade
-  fabricada. Para os automóveis, a fonte informa apenas a quantidade, sem especificar se ela
-  corresponde à produção anual.
-- No Panorama, boa parte dos aumentos do setor têxtil em 1921 e 1934 resulta da inclusão de novos
-  registros. Nos anos 1980, parte da queda do setor de alimentos está relacionada ao fim de algumas
-  séries, embora a produção de açúcar também tenha diminuído.
-- A análise é descritiva. Os resultados mostram as mudanças ocorridas, mas não permitem determinar
-  suas causas.
+Os períodos disponíveis variam entre os produtos, e algumas séries têm anos sem dados. A ausência
+de registro não significa ausência de produção.
+
+As toneladas apresentadas no Panorama são aproximadas, pois alguns produtos tiveram suas unidades
+convertidas. No transporte, o total inclui apenas a tonelagem bruta dos navios, que mede seu
+tamanho, e não seu peso.
+
+Os dados ferroviários representam os veículos pertencentes à ferrovia italiana, e não a quantidade
+fabricada. Para os automóveis, a fonte informa apenas a quantidade, sem especificar se ela
+corresponde à produção anual.
+
+No Panorama, boa parte dos aumentos do setor têxtil em 1921 e 1934 resulta da inclusão de novos
+registros. Nos anos 1980, parte da queda do setor de alimentos está relacionada ao fim de algumas
+séries, embora a produção de açúcar também tenha diminuído.
+
+A análise é descritiva. Os resultados mostram as mudanças ocorridas, mas não permitem determinar
+suas causas.
 
 ## Autores
 
-- Eduardo Lemos Sa
-- Emmanuelle Maia Peclat
-- Emily Yatanabe
-- Kelly Huang
-- Shirley Espejo
+Eduardo Lemos Sa, Emmanuelle Maia Peclat, Emily Yatanabe, Kelly Huang e Shirley Espejo.
 
 A declaração sobre o uso de inteligência artificial está disponível ao final do relatório.
