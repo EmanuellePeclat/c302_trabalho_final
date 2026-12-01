@@ -1,6 +1,4 @@
-# =====================================================================
 # R/03_layout.R — menu, cabeçalho das páginas e o MOLDE da tela
-# =====================================================================
 
 menu <- list(
   list(id = "home",        icon = "chart-column", label = "Visão Geral"),

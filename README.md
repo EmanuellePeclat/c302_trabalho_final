@@ -3,12 +3,26 @@
 Trabalho final da disciplina CE302, Elementos de Programação para Estatística, do Departamento de
 Estatística da Universidade Federal do Paraná (UFPR).
 
+## Identificação
+
+| Informação | Descrição |
+|---|---|
+| Nome do grupo | Produção Italiana |
+| Nome do banco de dados | Italian industrial production (TidyTuesday, 5 de maio de 2026) |
+| Integrantes | Eduardo Lemos Sa, Emmanuelle Maia Peclat, Emily Yatanabe, Kelly Huang e Shirley Espejo |
+
+## Links
+
+Aplicativo Shiny: COLOQUE AQUI O LINK DO APLICATIVO
+
+Vídeo no YouTube: COLOQUE AQUI O LINK DO VÍDEO
+
 ## Apresentação
 
 Este trabalho analisa a evolução da indústria italiana entre 1861 e 1985 em três setores: alimentos e
 bebidas, têxteis e transporte. O projeto é composto por um painel interativo, desenvolvido em R e
-Shiny, e por um relatório, elaborado em Quarto. O relatório reúne os gráficos do painel, sua
-interpretação e os códigos dos cálculos estatísticos.
+Shiny, e por um relatório em formato de artigo científico, elaborado em Quarto. O relatório apresenta
+os métodos, os resultados, sua discussão e os códigos utilizados na análise.
 
 ## Objetivos
 
@@ -18,7 +32,7 @@ O trabalho busca responder a duas perguntas:
 2. Como a produção se comportou durante as duas guerras mundiais?
 
 O relatório apresenta primeiro a evolução geral de cada setor. Os efeitos das guerras são discutidos
-ao final, na seção de análise.
+ao final dos resultados, na seção sobre as duas guerras mundiais.
 
 ## Dados
 
@@ -40,7 +54,9 @@ Os dois últimos arquivos foram preparados a partir de uma planilha do grupo, co
 ## Métodos
 
 Foram utilizadas medidas de estatística descritiva, como média, mediana, desvio padrão e quartis.
-Também foram calculados participações percentuais, variações, correlações, médias móveis e índices.
+Também foram calculados participações percentuais, taxas de crescimento, correlações de Pearson e de
+Spearman, médias móveis e índices. As duas guerras foram comparadas pelo teste de Wilcoxon para dados
+pareados.
 
 Nos índices, o valor 100 representa uma referência. Por exemplo, 120 indica um valor 20% acima dela,
 e 80, um valor 20% abaixo. Conforme o gráfico, a referência pode ser um ano, o início da série ou a
@@ -57,7 +73,9 @@ muito.
 No setor de transporte, foram lançados menos navios nos anos 1970 do que nos anos 1870, mas eles
 eram, em média, muito maiores. O número de automóveis também cresceu.
 
-Na maioria dos itens comparados, a queda foi maior na Segunda Guerra Mundial do que na Primeira.
+Em 9 dos 13 itens comparados, a queda foi maior na Segunda Guerra Mundial do que na Primeira. No
+entanto, o teste de Wilcoxon não indicou diferença estatisticamente significativa entre as guerras
+(p = 0,110).
 
 ## Painel interativo
 
@@ -98,7 +116,7 @@ Os dados necessários já estão incluídos no projeto.
 ## Como gerar o relatório
 
 O relatório utiliza os mesmos dados do painel. Por isso, o arquivo `relatorio_ce302.qmd` deve
-permanecer na pasta `Relatório em quarto - template`.
+permanecer na pasta `Relatório em quarto - template`, junto com `referencias.bib` e `abnt.csl`.
 
 1. Siga os passos 1 e 2 da seção anterior.
 2. Instale os pacotes adicionais:
@@ -109,15 +127,15 @@ permanecer na pasta `Relatório em quarto - template`.
 
 3. Abra o arquivo `relatorio_ce302.qmd` no RStudio. Se o Quarto não estiver disponível, instale-o
    pelo [site oficial](https://quarto.org/docs/get-started/).
-4. Com o computador conectado à internet, gere o relatório em HTML pela opção "Render".
+4. Gere o relatório em HTML pela opção "Render".
 5. Abra o arquivo `relatorio_ce302.html`, criado na mesma pasta, em um navegador.
 
 O formato HTML é o recomendado, pois mantém os gráficos interativos. Para obter uma versão em PDF,
 abra o HTML no navegador, utilize a opção de imprimir e salvar como PDF e confira o resultado.
 
-O relatório apresenta três tipos de bloco de código. "Ver código" mostra como um gráfico ou uma
-tabela foi elaborado. "Código do app" mostra o cálculo original utilizado no painel. "Código da
-estatística" mostra os cálculos realizados no relatório.
+Os códigos da análise podem ser consultados no relatório. "Ver código" mostra como um gráfico ou uma
+tabela foi elaborado, e "Código da estatística" mostra os cálculos estatísticos. Os demais blocos
+indicam no título o cálculo ou a verificação que apresentam.
 
 ## Organização do projeto
 
@@ -128,7 +146,7 @@ estatística" mostra os cálculos realizados no relatório.
 | `www` | Arquivos de estilo e funcionamento do menu |
 | `dados` | Dados dos três setores |
 | `analise` | Dados e documentos da análise das guerras |
-| `Relatório em quarto - template` | Relatório e referências bibliográficas |
+| `Relatório em quarto - template` | Relatório, referências bibliográficas e estilo ABNT |
 
 Na pasta `R`, os arquivos com números de 00 a 03 contêm os pacotes, os dados, o tema e a estrutura do
 painel. Os demais correspondem às páginas:
@@ -145,9 +163,8 @@ painel. Os demais correspondem às páginas:
 Para compreender o código, recomenda-se começar pelo arquivo `app.R` e, em seguida, consultar o
 arquivo da página de interesse.
 
-As pastas `alimentos`, `Têxtil` e `app_transportes` contêm versões separadas dos setores. A pasta
-`Gganimate` contém imagens de uma animação. Essas quatro pastas não são necessárias para executar o
-painel nem para gerar o relatório.
+As pastas `alimentos`, `Têxtil` e `app_transportes` contêm versões separadas dos setores. Essas três
+pastas não são necessárias para executar o painel nem para gerar o relatório.
 
 ## Limitações
 
@@ -169,8 +186,6 @@ séries, embora a produção de açúcar também tenha diminuído.
 A análise é descritiva. Os resultados mostram as mudanças ocorridas, mas não permitem determinar
 suas causas.
 
-## Autores
-
-Eduardo Lemos Sa, Emmanuelle Maia Peclat, Emily Yatanabe, Kelly Huang e Shirley Espejo.
+## Uso de inteligência artificial
 
 A declaração sobre o uso de inteligência artificial está disponível ao final do relatório.

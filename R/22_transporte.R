@@ -1,12 +1,9 @@
-# =====================================================================
 # PÁGINA TRANSPORTE
-# =====================================================================
 
 setor_transporte <- "Transporte"
 
 
 
-# =====================================================================
 
 # ---- Navios  (transport já existe: vem de R/01_dados.R) ----
 navios_transporte <- transport |>
@@ -118,9 +115,7 @@ camada_guerras_transporte <- function(periodo) {
 }
 
 
-# =====================================================================
 # MÓDULO 1 — CONSTRUÇÃO NAVAL   (veio de R/mod_navios.R)
-# =====================================================================
 mod_navios_ui_transporte <- function(id) {
   ns <- NS(id)
 
@@ -276,9 +271,7 @@ mod_navios_server_transporte <- function(id, navios) {
 }
 
 
-# =====================================================================
 # MÓDULO 2 — FERROVIA × MOTORIZAÇÃO   (veio de R/mod_veiculos.R)
-# =====================================================================
 mod_veiculos_ui_transporte <- function(id) {
   ns <- NS(id)
 
@@ -449,10 +442,8 @@ mod_veiculos_server_transporte <- function(id, veiculos) {
 }
 
 
-# =====================================================================
 # PARTE 2 — TELA (UI)   (veio do  ui <- page_navbar(...)  do app.R)
 #   page_navbar + nav_panel  ->  pagina() + navset_tab + nav_panel
-# =====================================================================
 ui_transporte <- function() {
   pagina("carros", "Transporte", "Navios, trens, carros e outros veículos",
 
@@ -464,9 +455,7 @@ ui_transporte <- function() {
 }
 
 
-# =====================================================================
 # PARTE 3 — SERVER   (veio do  server <- function(...)  do app.R)
-# =====================================================================
 server_transporte <- function(input, output, session) {
   mod_navios_server_transporte("navios_transporte", navios_transporte)
   mod_veiculos_server_transporte("veic_transporte", veiculos_transporte)

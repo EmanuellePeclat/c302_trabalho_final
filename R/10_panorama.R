@@ -66,9 +66,7 @@ parceiros <- calcular_correlacao() |>
   ungroup()
 
 
-# =====================================================================
 # PARTE 2 — GRÁFICOS DO DASHBOARD 1 (Visão geral)
-# =====================================================================
 # Cada gráfico é uma FUNÇÃO. Teste no console, ex.: grafico_rosca(1950)
 
 # ---------------------------------------------------------------------
@@ -307,9 +305,7 @@ tabela_produtos <- function() {
 }
 
 
-# =====================================================================
 # PARTE 3 — GRÁFICOS DO DASHBOARD 2 (Perguntas)
-# =====================================================================
 # Cada gráfico é uma FUNÇÃO. Teste no console, ex.: grafico_sankey(fluxo_ano(1950))
 
 # ---------------------------------------------------------------------
@@ -433,9 +429,7 @@ texto_indice <- function() {
          " vezes maior em ", r$anos[1], " anos.")
 }
 
-# =====================================================================
 # PARTE 4 — HTML DO PANORAMA (as caixas div)
-# =====================================================================
 # Aqui só se MONTA a estrutura (div, span). O visual de cada class
 # está em www/panorama.css.   Ex.: class = "bud-bar"  ->  .bud-bar { }
 
@@ -521,9 +515,7 @@ html_top3 <- function(tp) {
 }
 
 
-# =====================================================================
 # PARTE 5 — TELA (UI): onde cada gráfico aparece
-# =====================================================================
 # plotlyOutput("xxx") = espaço para o gráfico que o server manda em output$xxx
 
 # ---------------------------------------------------------------------
@@ -593,9 +585,7 @@ ui_dash2 <- function() {
 }
 
 
-# =====================================================================
 # PARTE 6 — SERVER: liga a tela aos gráficos
-# =====================================================================
 # Só CHAMA as funções das PARTES 2, 3 e 4. Cada output = 1 gráfico.
 # bindCache(...) = guarda o gráfico pronto; se o ano repetir, não desenha de novo.
 server_panorama <- function(input, output, session) {

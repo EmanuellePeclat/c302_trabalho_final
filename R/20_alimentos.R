@@ -1,14 +1,10 @@
-# =====================================================================
 # PÁGINA ALIMENTOS   heatmap, guerras e ranking
-# =====================================================================
 
 setor_alimentos <- "Alimentos"
 cor_alimentos   <- unname(cores[setor_alimentos])
 
 
-# =====================================================================
 # PARTE 1 - DADOS E GRÁFICOS   (veio de codigo_principal + server)
-# =====================================================================
 
 variaveis_alimentos <- c(
   "Açúcar", "Glicose", "Substituto_café", "Oleo_de_sementes",
@@ -282,10 +278,8 @@ grafico_guerras_alimentos <- function() {
 }
 
 
-# =====================================================================
 # PARTE 2 — TELA (UI)
 #   tabItem -> nav_panel     box -> card     valueBox -> value_box
-# =====================================================================
 ui_alimentos <- function() {
   pagina("alimentos", "Alimentos", "Visão geral, guerras e ranking da produção italiana",
 
@@ -353,9 +347,7 @@ ui_alimentos <- function() {
 }
 
 
-# =====================================================================
 # PARTE 3 — SERVER
-# =====================================================================
 server_alimentos <- function(input, output, session) {
 
   # ---------------- KPIs ----------------

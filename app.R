@@ -1,4 +1,4 @@
-# =====================================================================
+
 # app.R — DASHBOARD PRINCIPAL (Indústria italiana, 1861–1985)
 #
 #   R/10_panorama.R         Panorama (Dashboard 1 + Dashboard 2)
@@ -8,11 +8,11 @@
 #   R/30_analise.R          Análise
 #   R/40_integrantes.R      Integrantes
 #
-#==========================================================================
 
 
-# ---------------------------------------------------------------------
-# TELA # ---------------------------------------------------------------------
+
+
+# TELA # 
 ui <- layout_template(
   titulo = "Indústria italiana",
   menu   = menu,
@@ -26,9 +26,9 @@ ui <- layout_template(
 )
 
 
-# ---------------------------------------------------------------------
-# SERVER: chama o server de cada página
-# ---------------------------------------------------------------------
+
+# SERVER: 
+
 server <- function(input, output, session) {
 
   # troca de página quando clica num ícone do menu

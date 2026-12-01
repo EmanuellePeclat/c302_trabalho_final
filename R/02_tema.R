@@ -1,7 +1,5 @@
-# =====================================================================
 # R/02_tema.R — cores e tema dos gráficos (ggplot)
 # (veio do grafico_test.R)
-# =====================================================================
 
 #  Paleta italiana:  verde #1F8A55   dourado #D99A1C   vinho #992028
 #  fundo #F4F5F0   grade #D9DDD8   grafite #1F2A24   cinza #5C6B62

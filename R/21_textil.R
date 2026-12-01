@@ -1,20 +1,15 @@
-# =====================================================================
 # PÁGINA TÊXTIL
-# =====================================================================
 # Mesmo conteúdo de  Têxtil/têxtil.R , no molde do projeto:
 #   dashboardPage / sidebarMenu -> pagina() + navset_tab
 #   box / valueBox              -> card / value_box
 #   download dos dados          -> `textiles` já vem de R/01_dados.R
 #   cores                       -> paleta do app
 # O visual (CSS) está em www/textil.css e www/geral.css.
-# =====================================================================
 
 setor_textil <- "Têxteis"
 
 
-# =====================================================================
 # PARTE 1  DADOS E AJUDANTES
-# =====================================================================
 
 tex_textil <- textiles |> arrange(Year)
 
@@ -75,9 +70,7 @@ variacao_textil <- function(x) {
 }
 
 
-# =====================================================================
 # PARTE 2 — TELA (UI)
-# =====================================================================
 # cartão com a tabela completa (com rolagem)
 cartao_tabela_textil <- function(id) {
   card(fill = FALSE,
@@ -153,9 +146,7 @@ ui_textil <- function() {
 }
 
 
-# =====================================================================
 # PARTE 3 — SERVER
-# =====================================================================
 server_textil <- function(input, output, session) {
 
   d <- reactive({

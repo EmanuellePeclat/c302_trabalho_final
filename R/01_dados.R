@@ -1,7 +1,5 @@
-# =====================================================================
 # R/01_dados.R — ler os dados, nomes em português, formatar números
 # (veio do grafico_test.R)
-# =====================================================================
 
 food_beverages <- read_csv("dados/food_beverages.csv", show_col_types = FALSE)
 textiles       <- read_csv("dados/textiles.csv",       show_col_types = FALSE)
