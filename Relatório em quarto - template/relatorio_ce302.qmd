@@ -6,7 +6,7 @@ author:
     affiliation: "Departamento de Estatística, UFPR"
   - name: "Emmanuelle Maia Peclat"
     affiliation: "Departamento de Estatística, UFPR"
-  - name: "Emily Yatanabe"
+  - name: "Emily Watanabe"
     affiliation: "Departamento de Estatística, UFPR"
   - name: "Kelly Huang"
     affiliation: "Departamento de Estatística, UFPR"
