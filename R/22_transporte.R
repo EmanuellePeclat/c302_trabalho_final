@@ -96,29 +96,39 @@ media_movel_transporte <- function(x, k) {
   as.numeric(stats::filter(x, rep(1 / k, k), sides = 2))
 }
 
-# ---- Faixas das guerras mundiais (era guerras e camada_guerras) ----
+# ---- Guerras mundiais (usadas nas faixas dos gráficos) ----
 guerras_transporte <- data.frame(
   nome   = c("1ª Guerra Mundial", "2ª Guerra Mundial"),
   inicio = c(1914, 1939),
   fim    = c(1918, 1945)
 )
-
-camada_guerras_transporte <- function(periodo) {
-  g <- guerras_transporte[guerras_transporte$fim >= periodo[1] &
-                          guerras_transporte$inicio <= periodo[2], ]
-  if (nrow(g) == 0) return(NULL)
-  geom_rect(
-    data = g,
-    aes(xmin = inicio, xmax = fim, ymin = -Inf, ymax = Inf),
-    inherit.aes = FALSE, fill = cores_transporte[["vermelho"]], alpha = 0.08
-  )
+#----Faixa destacando guerras
+limites_faixa_transporte <- function(x, log = FALSE) {
+  x <- x[is.finite(x)]
+  if (log) x <- x[x > 0]
+  if (length(x) == 0) return(c(NA_real_, NA_real_))
+  rg <- range(x)
+  if (log) c(rg[1] / 1.2, rg[2] * 1.2)
+  else { pad <- diff(rg) * 0.05; c(rg[1] - pad, rg[2] + pad) }
 }
 
+camada_guerras_transporte <- function(periodo, limites) {
+  g <- guerras_transporte[guerras_transporte$fim >= periodo[1] &
+                            guerras_transporte$inicio <= periodo[2], ]
+  if (nrow(g) == 0 || any(!is.finite(limites))) return(NULL)
+  g$xmin <- pmax(g$inicio, periodo[1])
+  g$xmax <- pmin(g$fim,    periodo[2])
+  g$rotulo <- paste0(g$nome, " (", g$inicio, "–", g$fim, ")")
+  geom_rect(data = g, aes(xmin = xmin, xmax = xmax, text = rotulo),
+            ymin = limites[1], ymax = limites[2],
+            inherit.aes = FALSE,
+            fill = cores_transporte[["vermelho"]], alpha = 0.18)
+}
 
 # MÓDULO 1 — CONSTRUÇÃO NAVAL   (veio de R/mod_navios.R)
 mod_navios_ui_transporte <- function(id) {
   ns <- NS(id)
-
+  
   layout_sidebar(
     fillable = FALSE,
     sidebar = sidebar(
@@ -138,7 +148,7 @@ mod_navios_ui_transporte <- function(id) {
       radioButtons(ns("tabela"), "Tabela",
                    choices = c("Ano a ano" = "ano", "Resumo por década" = "decada"))
     ),
-
+    
     layout_columns(
       col_widths = c(4, 4, 4), fill = FALSE,
       value_box("Ano de pico",      textOutput(ns("v_ano")),
@@ -148,16 +158,16 @@ mod_navios_ui_transporte <- function(id) {
       value_box("Média no período", textOutput(ns("v_media")),
                 showcase = icon("chart-line"))
     ),
-
+    
     card(
       full_screen = TRUE,
       card_header(textOutput(ns("titulo"))),
       plotlyOutput(ns("grafico"), height = "380px"),
       card_footer(class = "fonte",
-        "A linha clara mostra o valor anual; a linha escura, a média móvel. ",
-        "Tonelagem bruta: toneladas de arqueação bruta dos navios lançados.")
+                  "A linha clara mostra o valor anual; a linha escura, a média móvel. ",
+                  "Tonelagem bruta: toneladas de arqueação bruta dos navios lançados.")
     ),
-
+    
     card(
       card_header("Dados"),
       DTOutput(ns("tabela_dt"))
@@ -167,14 +177,14 @@ mod_navios_ui_transporte <- function(id) {
 
 mod_navios_server_transporte <- function(id, navios) {
   moduleServer(id, function(input, output, session) {
-
+    
     rotulos <- c(
       n     = "Navios lançados por ano",
       peso  = "Tonelagem bruta lançada (t)",
       medio = "Peso médio por navio (t)"
     )
     digitos <- reactive(if (input$metrica == "medio") 1 else 0)
-
+    
     dados_nav <- reactive({
       req(input$periodo)
       k   <- as.integer(input$janela)
@@ -185,12 +195,12 @@ mod_navios_server_transporte <- function(id, navios) {
         filter(Year >= input$periodo[1], Year <= input$periodo[2]) |>
         mutate(valor = .data[[col]], suave = media_movel_transporte(valor, k))
     })
-
+    
     output$titulo <- renderText({
       paste0(rotulos[[input$metrica]], ", ",
              input$periodo[1], "–", input$periodo[2])
     })
-
+    
     # ---- Cartões-resumo ----
     resumo <- reactive({
       d <- dados_nav() |> filter(!is.na(valor))
@@ -201,7 +211,7 @@ mod_navios_server_transporte <- function(id, navios) {
     output$v_ano   <- renderText(resumo()$ano)
     output$v_pico  <- renderText(fmt_transporte(resumo()$valor, digitos()))
     output$v_media <- renderText(fmt_transporte(resumo()$media, digitos()))
-
+    
     # ---- Gráfico ----
     output$grafico <- renderPlotly({
       d <- dados_nav()
@@ -209,10 +219,12 @@ mod_navios_server_transporte <- function(id, navios) {
       k      <- as.integer(input$janela)
       rotulo <- rotulos[[input$metrica]]
       dg     <- digitos()
-
+      
       p <- ggplot(d, aes(Year, valor))
-      if (isTRUE(input$guerras)) p <- p + camada_guerras_transporte(input$periodo)
-
+      if (isTRUE(input$guerras)) {
+        p <- p + camada_guerras_transporte(input$periodo, limites_faixa_transporte(d$valor))
+      }
+      
       p <- p +
         geom_line(
           aes(text = paste0("Ano: ", Year, "<br>", rotulo, ": ", fmt_transporte(valor, dg)),
@@ -220,7 +232,7 @@ mod_navios_server_transporte <- function(id, navios) {
           colour    = if (k > 1) "#9DB8A8" else cores_transporte[["verde"]],
           linewidth = if (k > 1) 0.6 else 1
         )
-
+      
       if (k > 1) {
         p <- p + geom_line(
           aes(y = suave,
@@ -230,18 +242,18 @@ mod_navios_server_transporte <- function(id, navios) {
           colour = cores_transporte[["verde_escuro"]], linewidth = 1.2
         )
       }
-
+      
       p <- p +
         scale_y_continuous(labels = rotulo_num_transporte) +
         scale_x_continuous(breaks = scales::pretty_breaks(8)) +
         coord_cartesian(xlim = input$periodo) +
         labs(x = NULL, y = rotulo) +
         tema_transporte()
-
+      
       ggplotly(p, tooltip = "text") |>
         config(displaylogo = FALSE)
     })
-
+    
     # ---- Tabela ----
     output$tabela_dt <- renderDT({
       d <- dados_nav()
@@ -274,7 +286,7 @@ mod_navios_server_transporte <- function(id, navios) {
 # MÓDULO 2 — FERROVIA × MOTORIZAÇÃO   (veio de R/mod_veiculos.R)
 mod_veiculos_ui_transporte <- function(id) {
   ns <- NS(id)
-
+  
   layout_sidebar(
     fillable = FALSE,
     sidebar = sidebar(
@@ -298,17 +310,17 @@ mod_veiculos_ui_transporte <- function(id) {
       radioButtons(ns("tabela"), "Tabela",
                    choices = c("Série por ano" = "ano", "Resumo por tipo" = "tipo"))
     ),
-
+    
     card(
       full_screen = TRUE,
       card_header(textOutput(ns("titulo"))),
       uiOutput(ns("aviso")),
       plotlyOutput(ns("grafico"), height = "420px"),
       card_footer(class = "fonte",
-        "Contagens anuais conforme o conjunto de dados. Carros de passeio e ",
-        "outros veículos motorizados só aparecem a partir de 1925.")
+                  "Contagens anuais conforme o conjunto de dados. Carros de passeio e ",
+                  "outros veículos motorizados só aparecem a partir de 1925.")
     ),
-
+    
     card(
       card_header("Dados"),
       DTOutput(ns("tabela_dt"))
@@ -318,7 +330,7 @@ mod_veiculos_ui_transporte <- function(id) {
 
 mod_veiculos_server_transporte <- function(id, veiculos) {
   moduleServer(id, function(input, output, session) {
-
+    
     rotulo_y <- reactive({
       switch(input$modo,
              abs = "Quantidade",
@@ -326,7 +338,7 @@ mod_veiculos_server_transporte <- function(id, veiculos) {
              pct = "% do total dos tipos selecionados")
     })
     digitos <- reactive(if (input$modo == "abs") 0 else 1)
-
+    
     # Dados brutos filtrados (sem transformação)
     filtrado <- reactive({
       req(input$tipos, input$periodo)
@@ -334,7 +346,7 @@ mod_veiculos_server_transporte <- function(id, veiculos) {
         filter(tipo %in% input$tipos,
                Year >= input$periodo[1], Year <= input$periodo[2])
     })
-
+    
     # Dados transformados conforme o modo escolhido
     dados_veic <- reactive({
       d <- filtrado()
@@ -356,11 +368,11 @@ mod_veiculos_server_transporte <- function(id, veiculos) {
           filter(is.finite(valor))
       }
     })
-
+    
     output$titulo <- renderText({
       paste0(rotulo_y(), ", ", input$periodo[1], "–", input$periodo[2])
     })
-
+    
     output$aviso <- renderUI({
       ini <- veiculos |>
         filter(tipo %in% input$tipos, !is.na(qtd)) |>
@@ -373,7 +385,7 @@ mod_veiculos_server_transporte <- function(id, veiculos) {
           paste0(ini$tipo, " (", ini$inicio, ")", collapse = "; "),
           ". Antes disso não há registro, o que não significa valor zero.")
     })
-
+    
     # ---- Gráfico ----
     output$grafico <- renderPlotly({
       d <- dados_veic()
@@ -383,17 +395,34 @@ mod_veiculos_server_transporte <- function(id, veiculos) {
       txt <- aes(text = paste0(tipo, "<br>Ano: ", Year, "<br>",
                                fmt_transporte(valor, dg),
                                if (input$modo == "pct") "%" else ""))
-
+      
       if (input$modo == "pct") {
         p <- ggplot(d, aes(Year, valor, fill = tipo, group = tipo))
-        if (isTRUE(input$guerras)) p <- p + camada_guerras_transporte(input$periodo)
+        
+        # faixas das guerras (modo participação: de 0% a 100%)
+        if (isTRUE(input$guerras)) {
+          p <- p + camada_guerras_transporte(input$periodo, c(0, 100))
+        }
+        
+        txt_pct <- aes(text = paste0(tipo, ": ", fmt_transporte(valor, dg), "%"))
+        
         p <- p +
-          geom_area(txt, colour = "white", linewidth = 0.2) +
+          geom_area(colour = "white", linewidth = 0.2) +
+          geom_point(txt_pct, position = position_stack(vjust = 0.5),
+                     alpha = 0.01, size = 3) +
           scale_fill_manual(values = cores_tipos_transporte) +
           scale_y_continuous(labels = function(x) paste0(x, "%"))
       } else {
         p <- ggplot(d, aes(Year, valor, colour = tipo, group = tipo))
-        if (isTRUE(input$guerras)) p <- p + camada_guerras_transporte(input$periodo)
+        
+        # faixas das guerras (acompanham a escala log, se estiver ligada)
+        if (isTRUE(input$guerras)) {
+          p <- p + camada_guerras_transporte(
+            input$periodo,
+            limites_faixa_transporte(d$valor, log = isTRUE(input$log))
+          )
+        }
+        
         p <- p +
           geom_line(txt, linewidth = 1) +
           scale_colour_manual(values = cores_tipos_transporte)
@@ -403,18 +432,24 @@ mod_veiculos_server_transporte <- function(id, veiculos) {
           p + scale_y_continuous(labels = rotulo_num_transporte)
         }
       }
-
+      
       p <- p +
         scale_x_continuous(breaks = scales::pretty_breaks(8)) +
         coord_cartesian(xlim = input$periodo) +
         labs(x = NULL, y = rotulo_y()) +
         tema_transporte()
-
-      ggplotly(p, tooltip = "text") |>
-        layout(legend = list(orientation = "h", y = -0.15)) |>
-        config(displaylogo = FALSE)
+      
+      grafico <- ggplotly(p, tooltip = "text") |>
+        layout(legend = list(orientation = "h", y = -0.15))
+      
+      # No modo participação, uma única caixa por ano com todos os tipos
+      if (input$modo == "pct") {
+        grafico <- layout(grafico, hovermode = "x unified")
+      }
+      
+      grafico |> config(displaylogo = FALSE)
     })
-
+    
     # ---- Tabela ----
     output$tabela_dt <- renderDT({
       if (input$tabela == "ano") {
@@ -441,16 +476,15 @@ mod_veiculos_server_transporte <- function(id, veiculos) {
   })
 }
 
-
 # PARTE 2 — TELA (UI)   (veio do  ui <- page_navbar(...)  do app.R)
 #   page_navbar + nav_panel  ->  pagina() + navset_tab + nav_panel
 ui_transporte <- function() {
   pagina("carros", "Transporte", "Navios, trens, carros e outros veículos",
-
-    navset_tab(
-      nav_panel("Construção naval",       mod_navios_ui_transporte("navios_transporte")),
-      nav_panel("Ferrovia e motorização", mod_veiculos_ui_transporte("veic_transporte"))
-    )
+         
+         navset_tab(
+           nav_panel("Construção naval",       mod_navios_ui_transporte("navios_transporte")),
+           nav_panel("Ferrovia e motorização", mod_veiculos_ui_transporte("veic_transporte"))
+         )
   )
 }
 

@@ -4,7 +4,7 @@ subtitle: "CE302 - Elementos de Programação para Estatística"
 author:
   - name: "Eduardo Lemos Sa"
     affiliation: "Departamento de Estatística, UFPR"
-  - name: "Emmanuelle Maia Peclat"
+  - name: "Emanuelle Maia Peclat"
     affiliation: "Departamento de Estatística, UFPR"
   - name: "Emily Watanabe"
     affiliation: "Departamento de Estatística, UFPR"
