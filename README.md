@@ -9,7 +9,7 @@ Estatística da Universidade Federal do Paraná (UFPR).
 |---|---|
 | Nome do grupo | Produção Italiana |
 | Nome do banco de dados | Italian industrial production (TidyTuesday, 5 de maio de 2026) |
-| Integrantes | Eduardo Lemos Sa, Emmanuelle Maia Peclat, Emily Yatanabe, Kelly Huang e Shirley Espejo |
+| Integrantes | Eduardo Lemos Sa, Emanuelle Maia Peclat, Emily Yatanabe, Kelly Huang e Shirley Espejo |
 
 ## Links
 
